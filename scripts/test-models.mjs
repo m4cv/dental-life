@@ -38,8 +38,8 @@ const world = (name) => {
 check('hips, knees and ankles stand where the walking maths puts them (0.85, 0.45, 0.08 m)', [['thighL', 0.85], ['shinL', 0.45], ['footL', 0.08], ['thighR', 0.85]].every(([n, y]) => Math.abs(world(n)[1] - y) < 0.003))
 check('her left side is +x and the two sides mirror each other', world('handL')[0] > 0.15 && Math.abs(world('handL')[0] + world('handR')[0]) < 0.01)
 const mesh = (n) => p.j.meshes.find((m) => m.name === n)
-check('the parts are there: clothes, skin, eyes, mask, gloves', ['cloth', 'skin', 'eyes', 'mask', 'gloves'].every(mesh))
-check('morphs: the face blinks and smiles, the coat has its seated shape', mesh('skin').extras.targetNames.join() === 'blink,smile' && mesh('cloth').extras.targetNames.join() === 'sit')
+check('the parts are there: clothes, coat, bag, skin, eyes, mask, gloves', ['cloth', 'coat', 'bag', 'strap', 'skin', 'eyes', 'mask', 'gloveL', 'gloveR'].every(mesh))
+check('morphs: the face blinks, smiles and opens its mouth, the coat has its seated shape', mesh('skin').extras.targetNames.join() === 'blink,smile,open' && mesh('coat').extras.targetNames.join() === 'sit')
 for (const m of p.j.meshes) {
   const w = p.view(m.primitives[0].attributes.WEIGHTS_0)
   let bad = 0

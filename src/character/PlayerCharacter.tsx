@@ -1,8 +1,8 @@
-import { Suspense, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { PlaneGeometry } from 'three'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { PlaneGeometry, type Group } from 'three'
+import { createPerformer } from '@/actions/performer'
 import { contactMaterial } from '@/environment/surface'
-import { useClinicStore } from '@/state/useClinicStore'
 import { advancePhase, applyGesture, createPose, solvePose, type Gesture, type Pose } from './animations/pose'
 import { FINGERS, SIDES, createCharacterModel, usePlayerGltf, type CharacterModel } from './model'
 
@@ -20,6 +20,8 @@ export interface PlayerCharacterProps {
   rotationY?: number
   /** A standing, hands-busy gesture (brushing, eating, …) while `current` is not null; blends in and out. */
   gesture?: { current: Gesture | null }
+  /** The game itself: actions are played out with real things (actions/), and the morning starts in her house dress. */
+  acting?: boolean
 }
 
 /** What the hands do in a gesture: how far the palms turn down (0 = facing each other, 1 = down) and how closed the fingers are (0 = relaxed, 1 = a fist), and how far the forearms turn in toward the middle (rad). */
@@ -89,12 +91,24 @@ function applyPose(m: CharacterModel, pose: Pose, hands: { palm: number; curlL: 
   }
 }
 
-function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture }: PlayerCharacterProps) {
+function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture, acting = false }: PlayerCharacterProps) {
   const gltf = usePlayerGltf()
   const model = useMemo(() => createCharacterModel(gltf), [gltf])
   const pose = useMemo(() => createPose(), [])
-  const state = useRef({ speed: 0, phase: 0, time: 0, gestureW: 0, gestureKind: 'brush' as Gesture })
+  const performer = useMemo(() => createPerformer(model, acting), [model, acting])
+  const scene = useThree((s) => s.scene)
+  const root = useRef<Group>(null)
+  const state = useRef({ speed: 0, phase: 0, time: 0, gestureW: 0, gestureKind: 'brush' as Gesture, sat: 0 })
   const hands = useRef({ palm: 0, curlL: 0, curlR: 0, inL: 0, inR: 0 })
+
+  // the things she handles stand in the world, not on her
+  useEffect(() => {
+    scene.add(performer.group)
+    return () => {
+      scene.remove(performer.group)
+      performer.dispose()
+    }
+  }, [scene, performer])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1)
@@ -109,10 +123,20 @@ function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture }: Player
     if (wanted) st.gestureKind = wanted
     st.gestureW = smooth(st.gestureW, wanted ? 1 : 0, 9, dt)
     if (st.gestureW < 0.002) st.gestureW = 0
-    if (st.gestureW > 0) applyGesture(pose, st.gestureKind, st.gestureW, st.time)
+    const act = acting ? performer.posture() : null
+    // a scripted action needs only its posture: the arms go where the things are
+    if (act) st.gestureW = st.sat
+    st.sat = smooth(st.sat, act ? act.sit : st.gestureKind === 'sit' && wanted ? 1 : 0, 10, dt)
+    if (st.sat < 0.002) st.sat = 0
+    if (act) {
+      if (st.sat > 0) applyGesture(pose, 'sit', st.sat, st.time)
+      pose.torsoPitch += act.lean
+      pose.headPitch += act.nod - act.lean * 0.4
+      pose.headYaw += act.turn
+    } else if (st.gestureW > 0) applyGesture(pose, st.gestureKind, st.gestureW, st.time)
 
     const h = hands.current
-    const goal = wanted ? HANDS[wanted] : null
+    const goal = act ? { palm: act.sit * 0.8, curlL: performer.curl.L, curlR: performer.curl.R, inL: 0, inR: 0 } : wanted ? HANDS[wanted] : null
     const running = Math.max(0, Math.min(1, (st.speed - 1.6) / 1.5))
     h.palm = smooth(h.palm, goal?.palm ?? 0, 9, dt)
     h.curlL = smooth(h.curlL, goal?.curlL ?? 0.55 * running, 9, dt)
@@ -120,17 +144,12 @@ function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture }: Player
     h.inL = smooth(h.inL, goal?.inL ?? 0.25 * running, 9, dt)
     h.inR = smooth(h.inR, goal?.inR ?? 0.25 * running, 9, dt)
     applyPose(model, pose, h, st.time)
-
-    if (model.cloth.morphTargetInfluences) model.cloth.morphTargetInfluences[0] = st.gestureKind === 'sit' ? st.gestureW : 0
-
-    // the mask and the gloves of the clinic are worn, not only ticked off
-    const { prep } = useClinicStore.getState()
-    model.mask.visible = prep.includes('mask')
-    model.gloves.visible = prep.includes('gloves')
+    for (const mesh of model.seated) if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = st.sat
+    if (root.current) performer.update(root.current, st.time, dt)
   })
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group ref={root} position={position} rotation={[0, rotationY, 0]}>
       <primitive object={model.root} />
       <mesh geometry={PATCH} material={CONTACT} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.013, 0.02]} />
     </group>

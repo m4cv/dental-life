@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { DirectionalLight, Group, PerspectiveCamera } from 'three'
+import { anchorAt } from '@/actions/choreo'
+import { live } from '@/actions/live'
 import { CAM, CAM_INDOOR, applyLook, cameraOffset, createCam, easeArm, fovForAspect, indoorPitch, safeDistance } from '@/camera/followCamera'
 import { PlayerCharacter } from '@/character/PlayerCharacter'
 import { RUN_SPEED, WALK_SPEED, type Gesture } from '@/character/animations/pose'
@@ -82,8 +84,19 @@ export interface RigConfig {
   vehicle?: RigVehicle
 }
 
+/** ?act=eat,0.3 holds one action at one moment of it, to look at it (a test aid). */
+const held = new URLSearchParams(window.location.search).get('act')?.split(',')
+
 /** The chase camera behind the car: further back and a little higher than behind a person. */
 const DRIVE_CAM = { dist: 6.2, pitch: 0.3, pivotY: 1.15 } as const
+
+/**
+ * While she does something the camera comes round to the side she faces, closer and lower, so what her hands do can be seen
+ * (from behind, her back hides it). It picks the side with the most room. Dragging it by hand still works.
+ */
+const ACT_CAM = { dist: 1.75, pitch: 0.16, pivotY: 1.22, seatedY: 0.95, ahead: 0.2, enough: 1.4, sides: [2.15, -2.15, 1.8, -1.8, 1.5, -1.5, 1.2, -1.2, 2.5, -2.5, 0.9, -0.9] } as const
+/** At a mirror: over her shoulder, so that her face is seen in it. */
+const MIRROR_SIDES = [0.62, -0.62, 0.85, -0.85] as const
 
 const promptKey = (p: Prompt | null) => (p ? `${p.id}|${p.label}|${p.enabled}|${p.note ?? ''}` : '')
 
@@ -121,6 +134,11 @@ export function PlayerRig({ config }: { config: RigConfig }) {
   const lastBody = useRef<[number, number] | null>(null)
   const travelled = useRef(0)
   const action = useRef<Action | null>(null)
+  /** 0 = the usual camera, 1 = the close one of an action; where the usual one looked; and whether this action has turned it yet. */
+  const close = useRef(0)
+  const yawBefore = useRef<number | null>(null)
+  /** How far in front of her this action's camera looks (0 when that would be inside a cupboard). */
+  const ahead = useRef(0)
   const shownPrompt = useRef('')
   const shownProgress = useRef(-1)
   const fineProgress = useRef(-1)
@@ -180,10 +198,20 @@ export function PlayerRig({ config }: { config: RigConfig }) {
 
   useEffect(() => {
     resetInput()
+    live.id = null
     useControlStore.getState().setRun(false)
     usePlayerStore.setState({ active: true })
     usePromptStore.setState({ prompt: null, busy: null })
     useDriveStore.setState({ driving: false, kmh: 0, gear: 'D' })
+    const show = held && interaction?.spots.find((q) => q.id === held[0])
+    if (show && interaction) {
+      const a = interaction.actionAt(show)
+      player.current.x = show.x
+      player.current.z = show.z
+      player.current.heading = show.heading
+      footY.current = config.groundAt ? config.groundAt(show.x, show.z) : groundY
+      action.current = startAction(show, a.seconds, a.gesture)
+    }
     if (vehicle && car.current) {
       vehicle.model.place(car.current, 0)
       if (vehicle.startsDriving) enterCar()
@@ -293,10 +321,37 @@ export function PlayerRig({ config }: { config: RigConfig }) {
       const act = action.current
       if (act) {
         const s = stepAction(act, p, dt, c.yaw)
+        if (held?.[1]) {
+          s.progress = Number(held[1])
+          s.done = false
+        }
         sx = s.stick[0]
         sy = s.stick[1]
         faceTo = s.faceTo
         gesture.current = act.phase === 'act' ? act.gesture : null
+        if (act.phase === 'act') {
+          live.id = act.spot.id
+          live.p = s.progress
+          live.seconds = act.seconds
+          if (yawBefore.current === null) {
+            yawBefore.current = c.yaw
+            const stand = anchorAt(act.spot, 0.5)
+            const eye = footY.current + (act.gesture === 'sit' || act.gesture === 'eat' ? ACT_CAM.seatedY : ACT_CAM.pivotY)
+            let best = -1
+            for (const reach of [ACT_CAM.ahead, 0]) {
+              const from: [number, number, number] = [stand.x + Math.sin(act.spot.heading) * reach, eye, stand.z + Math.cos(act.spot.heading) * reach]
+              for (const side of act.spot.id === 'mirror' ? MIRROR_SIDES : ACT_CAM.sides) {
+                const yaw = act.spot.heading + side
+                const arm = safeDistance(from, yaw, ACT_CAM.pitch, ACT_CAM.dist, camColliders, Infinity, 0.3, CAM_INDOOR.margin)
+                if (best < ACT_CAM.enough && arm > best + 0.1) {
+                  best = arm
+                  ahead.current = reach
+                  recenterTo.current = wrapAngle(yaw)
+                }
+              }
+            }
+          }
+        }
         const shown = Math.round(s.progress * 20) / 20
         if (shown !== shownProgress.current) {
           shownProgress.current = shown
@@ -313,6 +368,9 @@ export function PlayerRig({ config }: { config: RigConfig }) {
         if (s.done) {
           action.current = null
           gesture.current = null
+          live.id = null
+          recenterTo.current = yawBefore.current
+          yawBefore.current = null
           usePromptStore.setState({ busy: null })
           interaction?.onDone(act.spot)
         }
@@ -324,8 +382,17 @@ export function PlayerRig({ config }: { config: RigConfig }) {
       }
       // the parked car is in the way (a car she is not sitting in is an obstacle)
       const walkColliders = vehicle && k ? [...footColliders, ...carColliders(k)] : footColliders
-      stepPlayer(p, sx, sy, c.yaw, maxSpeed, delta, walkColliders, bounds)
+      // while she is at it she stands (or sits) where the action puts her: the chair she sits on must not push her off
+      if (act?.phase !== 'act') stepPlayer(p, sx, sy, c.yaw, maxSpeed, delta, walkColliders, bounds)
+      else p.speed = 0
       if (faceTo !== null) p.heading = turnToward(p.heading, faceTo, dt)
+      if (act?.phase === 'act') {
+        // exactly on the spot (or onto the chair), so that her hands meet the things
+        const to = anchorAt(act.spot, live.p)
+        const kk = 1 - Math.exp(-14 * dt)
+        p.x += (to.x - p.x) * kk
+        p.z += (to.z - p.z) * kk
+      }
 
       // ---- place the character (her feet ease to the floor under her: a step is a small climb) ----
       const floor = config.groundAt ? config.groundAt(p.x, p.z) : groundY
@@ -361,20 +428,32 @@ export function PlayerRig({ config }: { config: RigConfig }) {
       if (d < 12) travelled.current += d
     }
     lastBody.current = [fx, fz]
-    const pivot: [number, number, number] = [fx, baseY + (isDriving ? DRIVE_CAM.pivotY : CAM.pivotY), fz]
+    const acting = !isDriving && live.id !== null
+    close.current += ((acting ? 1 : 0) - close.current) * (1 - Math.exp(-4.5 * dt))
+    if (close.current < 0.002) close.current = 0
+    const near = close.current
+    const mix = (from: number, to: number) => from + (to - from) * near
+    const actY = action.current?.gesture === 'sit' || action.current?.gesture === 'eat' ? ACT_CAM.seatedY : ACT_CAM.pivotY
+    const pivot: [number, number, number] = [fx, baseY + mix(isDriving ? DRIVE_CAM.pivotY : CAM.pivotY, actY), fz]
+    if (near > 0) {
+      // look at what is in front of her, not at the middle of her back
+      pivot[0] += Math.sin(p.heading) * ahead.current * near
+      pivot[2] += Math.cos(p.heading) * ahead.current * near
+    }
     config.onFrame?.(fx, fz)
     const ceiling = typeof ceilingY === 'function' ? ceilingY(fx, fz) : ceilingY
-    let pitch = c.pitch
+    let pitch = mix(c.pitch, ACT_CAM.pitch + (c.pitch - CAM.pitchDefault) * 0.6)
+    const dist = mix(c.dist, Math.min(ACT_CAM.dist, c.dist))
     let wantedArm: number
     if (ceiling !== undefined) {
       // tight-space camera: the player's own pitch, raised only as far as needed for a decent arm
-      const goal = indoorPitch(pivot, c.yaw, c.pitch, c.dist, camColliders, ceiling) - c.pitch
+      const goal = acting ? 0 : indoorPitch(pivot, c.yaw, c.pitch, c.dist, camColliders, ceiling) - c.pitch
       boost.current += (goal - boost.current) * (1 - Math.exp(-(goal > boost.current ? 8 : 3) * dt))
-      pitch = c.pitch + boost.current
-      wantedArm = safeDistance(pivot, c.yaw, pitch, c.dist, camColliders, ceiling, CAM_INDOOR.armMin, CAM_INDOOR.margin)
+      pitch += boost.current
+      wantedArm = safeDistance(pivot, c.yaw, pitch, dist, camColliders, ceiling, CAM_INDOOR.armMin, CAM_INDOOR.margin)
     } else {
       boost.current = 0
-      wantedArm = safeDistance(pivot, c.yaw, pitch, c.dist, camColliders)
+      wantedArm = safeDistance(pivot, c.yaw, pitch, dist, camColliders)
     }
     c.arm = easeArm(c.arm, wantedArm, dt)
     const o = cameraOffset(c.yaw, pitch, c.arm)
@@ -422,7 +501,7 @@ export function PlayerRig({ config }: { config: RigConfig }) {
         shadow-normalBias={0.03}
       />
       <group ref={group} position={[spawn.x, groundY, spawn.z]} rotation={[0, spawn.heading, 0]}>
-        <PlayerCharacter speed={speed} gesture={gesture} />
+        <PlayerCharacter speed={speed} gesture={gesture} acting={!!interaction} />
       </group>
     </>
   )

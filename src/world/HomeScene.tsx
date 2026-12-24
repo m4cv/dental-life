@@ -4,7 +4,7 @@ import { buildHome } from '@/home/buildHome'
 import { CEILING_Y, HOME_BOUNDS } from '@/home/homeLayout'
 import { spawnFromQuery } from '@/home/spawn'
 import { useRoutineStore } from '@/state/useRoutineStore'
-import { CAMERA_OPEN, CAMERA_SHUT, COLLIDERS_OPEN, COLLIDERS_SHUT, HomeLights, INTERACTION, useHomeAnimation } from './homeShared'
+import { CAMERA_OPEN, CAMERA_SHUT, COLLIDERS_OPEN, COLLIDERS_SHUT, HomeLights, HomeMirrors, INTERACTION, useHomeAnimation } from './homeShared'
 import { PlayerRig, type RigConfig } from './PlayerRig'
 
 /** Where the sun stands (the bright side of the sky). */
@@ -48,6 +48,7 @@ export function HomeScene() {
       <SkyLight sun={SUN_DIR} fog={[25, 90]} inside={() => true} />
       <hemisphereLight args={['#f3efe6', '#b9a98c', 0.35]} />
       <HomeLights />
+      <HomeMirrors />
       <primitive object={home.group} />
       <PlayerRig config={rig} />
     </>

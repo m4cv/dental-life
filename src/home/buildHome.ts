@@ -3,15 +3,14 @@
 // bedroom floor, the porch) it uses plain, neutral stand-ins, and the report says so.
 import { foliage, plantMaterials } from '../environment/plants.ts'
 import { surfaced } from '../environment/surface.ts'
-import { BoxGeometry, DoubleSide, Group, Material, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Texture } from 'three'
-import { Batch, pleatedSheet, type V3 } from './sceneBuilder'
+import { BREAKFAST, HOME_TAP, WARDROBE_DOOR } from '../actions/choreo.ts'
+import { BoxGeometry, CylinderGeometry, DoubleSide, Group, Material, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Texture } from 'three'
+import { Batch, pleatedSheet, softBox } from './sceneBuilder'
 import {
   blackMarbleTexture, comforterTexture, darkWoodTexture, floorTileTexture, tvScreenTexture, whiteMarbleTexture,
 } from './homeTextures'
 import { CEILING_Y, FRONT_DOOR, PORCH, ROOMS, WALL_PIECES } from './homeLayout'
 
-/** Where the pink notebook lies on the dining table (it disappears when it is packed). */
-export const NOTEBOOK: { pos: V3; rotY: number } = { pos: [3.15, 0.785, -8.5], rotY: 0.25 }
 
 function std(color: string, roughness = 0.9, metalness = 0): MeshStandardMaterial {
   return new MeshStandardMaterial({ color, roughness, metalness })
@@ -49,6 +48,11 @@ function materials() {
     chair: std('#a4b3bf', 0.9),
     curtainTaupe: new MeshStandardMaterial({ color: '#9c9189', roughness: 0.95, side: DoubleSide }),
     curtainChampagne: new MeshStandardMaterial({ color: '#b9a98c', roughness: 0.6, side: DoubleSide }),
+    bowl: std('#c9d4d8', 0.18),
+    bread: std('#c98d4b', 0.85),
+    cheese: std('#f7f1da', 0.6),
+    olive: std('#3d4a22', 0.25),
+    closet: std('#b9ab98', 0.9),
     camel: std('#c6a273', 0.95),
     camelDark: std('#b38d5c', 0.95),
     comforter: new MeshStandardMaterial({ map: comforterTexture(), roughness: 0.95 }),
@@ -117,7 +121,10 @@ function shell(b: Batch, m: Mats): void {
 /** Door frames, leaves standing open against the wall, and window frames. */
 function openings(b: Batch, m: Mats): void {
   const jambs = (cx: number, cz: number, alongX: boolean, w: number, h: number, mat: MeshStandardMaterial) => {
+    // the frame stands 6 mm proud of the wall's cut edge: two faces in the same plane flicker
     const t = 0.06
+    w -= 0.012
+    h -= 0.006
     if (alongX) {
       b.box(mat, [t, h, 0.26], [cx - w / 2 - t / 2, h / 2, cz], undefined, false)
       b.box(mat, [t, h, 0.26], [cx + w / 2 + t / 2, h / 2, cz], undefined, false)
@@ -240,7 +247,7 @@ function diningArea(b: Batch, m: Mats): void {
     for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]] as const) b.cyl(m.black, 0.014, 0.014, 0.44, [x + dx, 0.22, -7.62 + dz], 6)
   }
   // three white cups with a gold band on saucers, salt and oil bottles, a pink cloth
-  for (const [x, z] of [[4.05, -8.3], [4.2, -8.5], [4.0, -8.65]] as const) {
+  for (const [x, z] of [[3.55, -8.3], [3.7, -8.52], [3.48, -8.6]] as const) {
     b.cyl(m.whiteGloss, 0.07, 0.07, 0.012, [x, 0.77, z], 14)
     b.cyl(m.whiteGloss, 0.04, 0.035, 0.09, [x, 0.82, z], 12)
     b.cyl(m.gold, 0.041, 0.041, 0.012, [x, 0.84, z], 12)
@@ -249,7 +256,15 @@ function diningArea(b: Batch, m: Mats): void {
     b.cyl(m.sheet, 0.022, 0.022, 0.15, [x, 0.84, -8.8], 8)
     b.cyl(m.black, 0.024, 0.024, 0.03, [x, 0.93, -8.8], 8)
   }
-  b.box(m.pink, [0.3, 0.008, 0.2], [3.5, 0.768, -8.75], [0, -0.2, 0])
+  b.box(m.pink, [0.3, 0.008, 0.2], [4.1, 0.768, -8.72], [0, -0.2, 0])
+  // breakfast at her place: a plate with two breads (the third is the one she eats), cheese and olives, a saucer for the tea
+  const [px, py, pz] = BREAKFAST.plate
+  b.cyl(m.whiteGloss, 0.125, 0.085, 0.016, [px, py + 0.004, pz], 32)
+  b.cyl(m.whiteGloss, 0.085, 0.085, 0.004, [px, py + 0.011, pz], 28, undefined, false)
+  for (const [dx, dz, ry] of [[-0.045, -0.035, 0.3], [-0.02, 0.05, 1.2]] as const) b.add(m.bread, new SphereGeometry(0.043, 18, 12), [px + dx, py + 0.03, pz + dz], [0, ry, 0], true, [1, 0.5, 0.8])
+  b.cushion(m.cheese, [0.05, 0.02, 0.035], [px + 0.045, py + 0.022, pz - 0.06], 0.006, [0, 0.4, 0])
+  for (const [dx, dz] of [[-0.09, 0.01], [-0.078, 0.032], [-0.092, 0.042]] as const) b.sphere(m.olive, 0.011, [px + dx, py + 0.022, pz + dz], 10)
+  b.cyl(m.whiteGloss, 0.072, 0.05, 0.01, [BREAKFAST.cup[0], 0.77, BREAKFAST.cup[2]], 24)
   // pendant disc light and the window curtain
   b.cyl(m.led, 0.2, 0.2, 0.04, [3.7, 2.88, -7.8], 20, undefined, false)
   b.add(m.curtainTaupe, pleatedSheet(1.9, 2.75, 6, 0.045), [3.7, 1.4, -8.93], [0, 0, 0], false)
@@ -301,9 +316,19 @@ function bedroom(b: Batch, m: Mats): void {
     for (let k = 0; k < 5; k++) b.cyl(set[(k + Math.round(y * 10)) % set.length], 0.03, 0.03, 0.12 + (k % 2) * 0.05, [6.18 + k * 0.085, y + 0.07, -6.27], 8, undefined, false)
   }
   // white wardrobe on the south wall
-  b.box(m.whiteGloss, [1.8, 2.2, 0.6], [4.6, 1.1, -3.1])
-  for (const dx of [-0.9, -0.3, 0.3, 0.9]) b.box(m.black, [0.01, 2.1, 0.01], [4.6 + dx, 1.1, -3.4])
-  for (const dx of [-0.35, -0.25, 0.25, 0.35]) b.box(m.chrome, [0.015, 0.22, 0.02], [4.6 + dx, 1.0, -3.41])
+  // the two outer thirds are closed; the middle one is hollow behind its sliding door: a rail with clothes and two shelves
+  for (const x of [4.0, 5.2]) b.box(m.whiteGloss, [0.6, 2.2, 0.6], [x, 1.1, -3.1])
+  b.box(m.whiteGloss, [0.6, 0.06, 0.6], [4.6, 2.17, -3.1])
+  b.box(m.whiteGloss, [0.6, 0.3, 0.6], [4.6, 0.15, -3.1])
+  b.box(m.closet, [0.6, 1.9, 0.02], [4.6, 1.2, -2.815], undefined, false)
+  for (const x of [4.302, 4.898]) b.box(m.closet, [0.008, 1.9, 0.56], [x, 1.2, -3.1], undefined, false)
+  b.cyl(m.chrome, 0.012, 0.012, 0.6, [4.6, 1.86, -3.1], 10, [0, 0, Math.PI / 2], false)
+  for (const [x, mat, h] of [[4.36, m.blue, 0.8], [4.41, m.pillowPurple, 0.92], [4.78, m.burgundy, 0.86], [4.84, m.camel, 0.96]] as const) {
+    b.cushion(mat, [0.035, h, 0.36], [x, 1.76 - h / 2, -3.08], 0.016)
+    b.torus(m.chrome, 0.02, 0.003, [x, 1.81, -3.1], [0, Math.PI / 2, 0])
+  }
+  for (const dx of [-0.9, 0.9]) b.box(m.black, [0.01, 2.1, 0.01], [4.6 + dx, 1.1, -3.4])
+  for (const dx of [-0.35, 0.35]) b.box(m.chrome, [0.015, 0.22, 0.02], [4.6 + dx, 1.0, -3.41])
   // champagne curtains over the whole window wall, a grey accent wall, ceiling fan
   b.add(m.curtainChampagne, pleatedSheet(3.1, 2.8, 9, 0.05), [6.95, 1.4, -4.25], [0, -Math.PI / 2, 0], false)
   b.box(m.greyWall, [1.5, 2.9, 0.02], [6.25, 1.45, -2.81], undefined, false)
@@ -321,8 +346,15 @@ function bathroom(b: Batch, m: Mats): void {
   b.box(m.whiteGloss, [0.36, 0.34, 0.16], [6.6, 0.57, -8.9])
   b.box(m.whiteGloss, [0.34, 0.03, 0.42], [6.6, 0.42, -8.62])
   b.cyl(m.whiteGloss, 0.06, 0.07, 0.75, [6.82, 0.375, -7.7], 10)
-  b.box(m.whiteGloss, [0.44, 0.14, 0.56], [6.78, 0.83, -7.7])
-  b.cyl(m.chrome, 0.012, 0.012, 0.12, [6.92, 0.96, -7.7], 6)
+  b.cushion(m.whiteGloss, [0.44, 0.14, 0.56], [6.78, 0.83, -7.7], 0.035)
+  // the bowl, the drain, a curved tap, the cup for the toothbrush, soap
+  b.add(m.bowl, new CylinderGeometry(0.15, 0.13, 0.004, 32), [6.77, 0.9005, -7.7], [0, 0, 0], false, [1, 1, 1.25])
+  b.cyl(m.chrome, 0.016, 0.016, 0.004, [6.77, 0.903, -7.7], 14, undefined, false)
+  b.cyl(m.chrome, 0.013, 0.017, 0.12, [6.93, 0.96, -7.7], 12)
+  b.box(m.chrome, [0.18, 0.018, 0.022], [6.85, 1.02, -7.7])
+  b.box(m.chrome, [0.06, 0.01, 0.014], [6.93, 1.045, -7.7], [0, 0.5, 0])
+  b.cyl(m.mint, 0.03, 0.026, 0.085, [6.63, 0.943, -7.5], 18)
+  b.cushion(m.pink, [0.07, 0.022, 0.045], [6.9, 0.912, -7.5], 0.01)
   b.box(m.mirror, [0.03, 0.7, 0.5], [6.985, 1.5, -7.7], undefined, false)
   b.box(m.trim, [0.02, 0.76, 0.56], [6.99, 1.5, -7.7], undefined, false)
   b.box(m.pink, [0.03, 0.5, 0.28], [6.985, 1.15, -7.0])
@@ -334,8 +366,9 @@ export interface Home {
   group: Group
   /** Hinged at the west jamb of the doorway: rotate about y by about -π/2 to swing it out onto the porch. */
   frontDoor: Group
-  /** The pink notebook on the dining table; hide it once it is packed. */
-  notebook: Group
+  /** The wardrobe's sliding door (moves along x) and the water of the bathroom tap (hidden until it runs). */
+  wardrobeDoor: Group
+  water: Mesh
   /** Frees every geometry, material and texture the home created. */
   dispose: () => void
 }
@@ -362,25 +395,24 @@ function frontDoorLeaf(m: Mats): Group {
   return hinge
 }
 
-function notebookMesh(m: Mats): Group {
+/** The middle door of the wardrobe slides aside (over the one on its right), with a long steel handle. */
+function slidingDoor(m: Mats): Group {
   const g = new Group()
-  g.position.set(NOTEBOOK.pos[0], NOTEBOOK.pos[1], NOTEBOOK.pos[2])
-  g.rotation.y = NOTEBOOK.rotY
-  const cover = new Mesh(new BoxGeometry(0.2, 0.014, 0.15), m.pinkDeep)
-  cover.castShadow = true
-  g.add(cover)
-  const pages = new Mesh(new BoxGeometry(0.19, 0.012, 0.14), m.sheet)
-  pages.position.y = 0.011
-  g.add(pages)
-  const top = new Mesh(new BoxGeometry(0.2, 0.008, 0.15), m.pink)
-  top.position.y = 0.021
-  g.add(top)
-  for (let k = 0; k < 7; k++) {
-    const ring = new Mesh(new BoxGeometry(0.008, 0.03, 0.008), m.chrome)
-    ring.position.set(-0.1, 0.012, -0.06 + k * 0.02)
-    g.add(ring)
-  }
+  g.position.set(WARDROBE_DOOR.x, 0, WARDROBE_DOOR.z)
+  const leaf = new Mesh(softBox(0.66, 2.18, 0.022, 0.005), m.whiteGloss)
+  leaf.position.y = 1.1
+  leaf.castShadow = true
+  const handle = new Mesh(softBox(0.016, 0.3, 0.022, 0.005), m.chrome)
+  handle.position.set(0.21, 1.05, -0.02)
+  g.add(leaf, handle)
   return g
+}
+
+/** Water running from a tap: a thin clear thread that ends in the basin. */
+export function waterThread(height: number): Mesh {
+  const w = new Mesh(new CylinderGeometry(0.006, 0.0085, height, 10, 1, true), new MeshStandardMaterial({ color: '#d8eefa', roughness: 0.05, transparent: true, opacity: 0.6 }))
+  w.visible = false
+  return w
 }
 
 function disposeAll(root: Group): void {
@@ -429,7 +461,9 @@ export function buildHome(): Home {
   }
 
   const frontDoor = frontDoorLeaf(m)
-  const notebook = notebookMesh(m)
-  group.add(frontDoor, notebook)
-  return { group, frontDoor, notebook, dispose: () => disposeAll(group) }
+  const wardrobeDoor = slidingDoor(m)
+  const water = waterThread(0.115)
+  water.position.set(HOME_TAP[0], 0.955, HOME_TAP[2])
+  group.add(frontDoor, wardrobeDoor, water)
+  return { group, frontDoor, wardrobeDoor, water, dispose: () => disposeAll(group) }
 }

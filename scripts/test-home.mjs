@@ -158,7 +158,7 @@ check('worldToStick is the inverse of stickToWorld for every camera heading', ((
   }
   return true
 })())
-check('every spot has an action: the door opens in 1.6 s, each step uses its own gesture and time', SPOTS.every((sp) => actionFor(sp).seconds > 0) && actionFor(spotById('door')) === DOOR_ACTION && DOOR_ACTION.gesture === 'open' && actionFor(spotById('brush')).gesture === 'brush' && actionFor(spotById('brush')).seconds === 2.8)
+check('every spot has an action: the door opens in 2 s, each step uses its own gesture and time', SPOTS.every((sp) => actionFor(sp).seconds > 0) && actionFor(spotById('door')) === DOOR_ACTION && DOOR_ACTION.gesture === 'open' && actionFor(spotById('brush')).gesture === 'brush' && actionFor(spotById('brush')).seconds === 9)
 {
   // run each action from 8 starting points around the spot, with the real movement code and collisions
   const GESTURE_KINDS = new Set(['brush', 'mirror', 'dress', 'eat', 'pack', 'open'])
@@ -185,7 +185,7 @@ check('every spot has an action: the door opens in 1.6 s, each step uses its own
         let acted = false
         let done = false
         let arrivedAt = null
-        for (; t < 12 && !done; t += 1 / 60) {
+        for (; t < 20 && !done; t += 1 / 60) {
           const s = stepAction(act, p, 1 / 60, camYaw)
           stepPlayer(p, s.stick[0], s.stick[1], camYaw, 1.45, 1 / 60, [...HOME_COLLIDERS, FRONT_DOOR_COLLIDER], HOME_BOUNDS)
           if (s.faceTo !== null) {
@@ -206,7 +206,7 @@ check('every spot has an action: the door opens in 1.6 s, each step uses its own
   check(`actions started from ${starts} nearby positions all finish`, starts >= 40 && finished === starts, `${finished}/${starts}`)
   check('she walks to the exact spot before the gesture starts (all but the few blocked by furniture)', arrived >= starts * 0.9, `${arrived}/${starts}, worst ${worst.toFixed(2)} m`)
   check('and ends up facing the way the spot says', facing >= starts * 0.9, `${facing}/${starts}`)
-  check('an action never takes longer than the walk timeout plus its own length plus a moment', slowest <= APPROACH_TIMEOUT + 3.2 + 0.2, `${slowest.toFixed(2)} s`)
+  check('an action never takes longer than the walk timeout plus its own length plus a moment', slowest <= APPROACH_TIMEOUT + Math.max(...ROUTINE_STEPS.map((q) => q.seconds)) + 0.2, `${slowest.toFixed(2)} s`)
 }
 
 // ---- debug spawn ---------------------------------------------------------------------------------

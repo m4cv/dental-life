@@ -439,9 +439,9 @@ export const CLINIC_SEAT = { x: HER_UNIT.stool.x, z: HER_UNIT.stool.z, heading: 
 
 /** Where she stands for each thing she does before a session: in front of the hand-wash counter, facing the south wall. */
 export const CLINIC_PREP = {
-  wash: { x: -185.8, z: -481.8, heading: 0 },
-  mask: { x: -188.4, z: -481.8, heading: 0 },
-  gloves: { x: -190.8, z: -481.8, heading: 0 },
+  wash: { x: -185.8, z: -481.36, heading: 0 },
+  mask: { x: -188.4, z: -481.36, heading: 0 },
+  gloves: { x: -190.8, z: -481.36, heading: 0 },
 }
 
 /** Counters along the walls: the hand-wash counter and the sterilising counter on the south wall, storage on the north wall. */

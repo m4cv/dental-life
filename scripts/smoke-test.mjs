@@ -600,7 +600,7 @@ const doStep = async (id, expectLabel, expectClock, { lockTest = false } = {}) =
   check(`${id}: the button is hidden while she is busy`, (await p4.getByTestId('btn-interact').count()) === 0)
   if (lockTest) {
     // the stick is locked while she acts: leaning on it for a second must not move her
-    const spot = { mirror: [5.15, -5.55], dress: [4.5, -3.75], brush: [6.25, -7.7], eat: [4.95, -8.45], pack: [2.45, -8.45] }[id]
+    const spot = { mirror: [5.15, -5.55], dress: [4.52, -3.72], brush: [6.27, -7.7], eat: [4.86, -7.66], pack: [2.6, -8.45] }[id]
     await stick4(0, -1)
     await p4.waitForTimeout(1000)
     await letGo()
@@ -654,7 +654,7 @@ printJpeg('sheet4a', (await contactSheet([shots4.bed, shots4.button, shots4.act]
 
 // ---- 2. get dressed, beside the wardrobe ----
 await route([[4.5, -4.8, { tol: 0.35 }], [4.5, -3.95, { tol: 0.4, slow: true }]])
-await doStep('dress', 'Get dressed', '06:41')
+await doStep('dress', 'Put on your coat', '06:41')
 
 // ---- 3. through the bedroom door to the front door: it must stay shut until the routine is done ----
 const doorRoute = await route([[3.9, -4.9, { tol: 0.3 }], [3.0, -4.9, { tol: 0.3 }], [2.55, -4.5], [2.55, -2.3], [2.5, -1.15, { tol: 0.4 }]])
@@ -675,7 +675,7 @@ await route([[2.55, -2.4, { tol: 0.35 }], [2.55, -4.9, { tol: 0.35 }], [2.75, -6
 await doStep('pack', 'Pack notebook', '06:44')
 // (the way to the table's east end is a channel only about 0.8 m wide between the wall and the chairs, and the doorway
 // into the living room is right beside its start: the waypoints keep clear of the doorway before they enter it)
-await route([[2.5, -7.5, { tol: 0.3 }], [3.6, -7.0, { tol: 0.3 }], [4.95, -7.0, { tol: 0.3 }], [4.95, -8.1, { tol: 0.3, slow: true }]])
+await route([[2.5, -7.5, { tol: 0.3 }], [3.6, -7.0, { tol: 0.3 }], [4.95, -7.0, { tol: 0.3 }], [4.88, -7.75, { tol: 0.3, slow: true }]])
 await doStep('eat', 'Have breakfast', '06:56')
 
 // ---- 5. bathroom: brush teeth ----

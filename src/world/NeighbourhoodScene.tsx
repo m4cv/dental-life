@@ -3,7 +3,10 @@ import type { PointLight } from 'three'
 import { buildGrid, queryGrid } from '@/controls/spatial'
 import { SkyLight } from '@/environment/SkyLight'
 import { CampusPeople } from '@/npcs/CampusPeople'
-import { buildHome } from '@/home/buildHome'
+import { useFrame } from '@react-three/fiber'
+import { CLINIC_TAP, sample, scriptOf } from '@/actions/choreo'
+import { live } from '@/actions/live'
+import { buildHome, waterThread } from '@/home/buildHome'
 import { CAMERA_ONLY_COLLIDERS, CEILING_Y, FRONT_DOOR_COLLIDER, HOME_SPAWN } from '@/home/homeLayout'
 import { formatClock } from '@/home/routine'
 import { spawnFromQuery } from '@/home/spawn'
@@ -22,7 +25,7 @@ import { buildCar } from '@/vehicle/buildCar'
 import { carFromQuery, startsDriving } from '@/vehicle/carLayout'
 import { CarDriver } from './CarDriver'
 import { CAMPUS_INTERACTION } from './campusInteraction'
-import { HomeLights, useHomeAnimation } from './homeShared'
+import { HomeLights, HomeMirrors, useHomeAnimation } from './homeShared'
 import { PlayerRig, type RigConfig } from './PlayerRig'
 
 /**
@@ -73,6 +76,14 @@ export function NeighbourhoodScene() {
   const campusLight = useRef<PointLight>(null)
   /** Under a roof: the sky lights less, and only through the windows. */
   const roof = useRef(true)
+  const clinicWater = useMemo(() => {
+    const w = waterThread(0.23)
+    w.position.set(CLINIC_TAP[0], CLINIC_TAP[1] - 0.075, CLINIC_TAP[2])
+    return w
+  }, [])
+  useFrame(() => {
+    clinicWater.visible = live.id === 'wash' && sample(scriptOf('wash')?.water, live.p) > 0.5
+  })
   const spawn = useMemo(() => spawnFromQuery(window.location.search, BOUNDS, HOME_SPAWN), [])
   const car = useMemo(() => buildCar(), [])
   const carStart = useMemo(() => carFromQuery(window.location.search, BOUNDS), [])
@@ -153,11 +164,13 @@ export function NeighbourhoodScene() {
       <SkyLight sun={SUN_OUTDOORS.offset} inside={() => roof.current} />
       <hemisphereLight args={['#f3efe6', '#b9a98c', 0.35]} />
       <HomeLights />
+      <HomeMirrors />
       <primitive object={home.group} />
       <primitive object={street.group} />
       <primitive object={route.group} />
       <primitive object={campus.group} />
       <CampusPeople />
+      <primitive object={clinicWater} />
       <pointLight ref={campusLight} intensity={0} distance={15} decay={2} color="#fff1d6" />
       <primitive object={car.group} />
       <CarDriver car={car} />

@@ -16,15 +16,15 @@ export interface RoutineStep {
 }
 
 export const ROUTINE_STEPS: RoutineStep[] = [
-  { id: 'brush', label: 'Brush your teeth', prompt: 'Brush teeth', seconds: 2.8, minutes: 4, gesture: 'brush' },
-  { id: 'mirror', label: 'Check your look', prompt: 'Check mirror', seconds: 2.2, minutes: 6, gesture: 'mirror' },
-  { id: 'dress', label: 'Straighten your coat', prompt: 'Get dressed', seconds: 2.2, minutes: 5, gesture: 'dress' },
-  { id: 'eat', label: 'Have breakfast', prompt: 'Have breakfast', seconds: 3.2, minutes: 12, gesture: 'eat' },
-  { id: 'pack', label: 'Pack your notebook', prompt: 'Pack notebook', seconds: 2.2, minutes: 3, gesture: 'pack' },
+  { id: 'brush', label: 'Brush your teeth', prompt: 'Brush teeth', seconds: 9, minutes: 4, gesture: 'brush' },
+  { id: 'mirror', label: 'Check your look', prompt: 'Check mirror', seconds: 5, minutes: 6, gesture: 'mirror' },
+  { id: 'dress', label: 'Put on your coat', prompt: 'Put on your coat', seconds: 8, minutes: 5, gesture: 'dress' },
+  { id: 'eat', label: 'Have breakfast', prompt: 'Have breakfast', seconds: 14, minutes: 12, gesture: 'eat' },
+  { id: 'pack', label: 'Pack your notebook', prompt: 'Pack notebook', seconds: 6.5, minutes: 3, gesture: 'pack' },
 ]
 
 /** What opening the front door looks like. */
-export const DOOR_ACTION = { seconds: 1.6, gesture: 'open' as Gesture }
+export const DOOR_ACTION = { seconds: 2, gesture: 'open' as Gesture }
 
 /** True for the spots of the morning at home (a routine step or the front door). */
 export function isHomeSpotId(id: Spot['id']): id is StepId | 'door' {

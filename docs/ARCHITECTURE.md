@@ -14,6 +14,7 @@ small, typed interfaces. Folders marked *(empty)* hold only a `.gitkeep` until t
 | `ui/` | React overlay UI: screens (`MainMenu`, `GameScreen`, …) and components | Stage 1 → ongoing |
 | `character/` + `character/animations/` | Player model (`PlayerCharacter`, `model.ts`; the file is `public/assets/character/player.glb`), locomotion maths (`animations/pose.ts`) | Stage 2 |
 | `camera/` | `followCamera.ts`: orbit rig (yaw / pitch / distance) and the spring-arm that pulls the camera in front of walls | Stage 3 |
+| `actions/` | What her hands do in every action: `choreo.ts` (pure: the steps as data), `armIk.ts` (arms that reach a point), `props.ts` (the things), `performer.ts` (puts it on the character), `live.ts` (the action in progress) | v0.10.2 |
 | `controls/` | `movement.ts` (pure walking + collision maths), `spatial.ts` (pure: a coarse grid over the colliders so a big world tests only the few near her), `layout.ts` (pure screen-size maths: control sizes, "needs rotating"), `input.ts` (mutable input state), `interaction.ts` (pure: walk to a spot, face it, act), `TouchControls.tsx` (joystick, look drag, pinch, Run / Recentre / Interact buttons, keyboard) | Stages 3, 4 |
 | `home/` | `homeLayout.ts` (pure: rooms, walls with openings, furniture footprints, spots, colliders), `routine.ts` (pure: steps, clock, what the button offers), `spawn.ts` (`?at=`), `sceneBuilder.ts` (merges shapes per material), `homeTextures.ts` (canvas textures), `buildHome.ts` (the 3D home) | Stage 4 |
 | `street/` | `streetLayout.ts` (pure: the walled plot, lanes, Ninety Street, seeded rows of buildings, props, colliders, zones), `streetTextures.ts` (canvas facades, shopfronts, asphalt, paving), `buildStreet.ts` (the 3D neighbourhood). Its building helpers (`building`, `palm`, `lamp`, `materials`) are reused by the route | Stage 5 |
@@ -167,6 +168,14 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **Shapes.** `Batch.box` rounds the edges of furniture-sized boxes, `Batch.cushion` makes upholstery. `environment/plants.ts` grows palms, bushes and hedges from leaf cards. The car's body is a lofted shell with fitted glass.
 * **Speed.** Fewer draw calls than before (merged people were many boxes), but two to four times the triangles (200,000 to 350,000 a frame). `GameCanvas` lowers the resolution step by step if a phone stays under 27 frames a second. Not measured on a real phone.
 * **Tests.** `scripts/test-models.mjs` checks joints, weights, morphs, sizes and that every person has a model. `scripts/look.mjs` takes pictures of chosen places. `?preview=1&gesture=sit` holds a pose in the inspector.
+
+## Actions (v0.10.2)
+
+* **Steps as data (`actions/choreo.ts`).** A script per spot: where each hand goes at which moment (a place in the world, in her own frame, or measured from her mouth), how the fingers point and curl, where each thing is (its own place, a hand, both hands, gone), when the tap runs and from when a garment is worn. Things and furniture share the same constants (`BREAKFAST`, `COAT_AT`, ...), so a hand always meets the thing.
+* **Playing them.** `PlayerRig` writes `{ id, p, seconds }` into `live` every frame and eases her exactly onto the spot (or the chair). `PlayerCharacter` poses the body, then the performer solves each arm with two-bone IK (`armIk.ts`) and moves the things. The wardrobe door and the tap (`homeShared.tsx`) read the same `live`.
+* **Clothes.** `player.glb` has separate meshes `cloth`, `coat`, `strap`, `bag`, `mask`, `gloveL`, `gloveR`. Before the coat step the coat mesh is tinted green and stands for her house dress.
+* **Camera (`ACT_CAM`).** It comes round to the side with the most room and goes back afterwards; at the mirror it looks over her shoulder. The two mirrors are three.js `Reflector`s that draw only within 1.7 m.
+* **Tests.** `scripts/test-actions.mjs`: order of the steps, reach, and that nothing stays in her hands. `?act=<spot>,<0..1>` holds a moment for a picture.
 
 ## Checks on every push (since Stage 8)
 

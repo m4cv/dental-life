@@ -112,7 +112,7 @@ const ALL_SPOTS = [SEAT_SPOT, ...PREP_SPOTS]
 const wash = CLINIC.z1
 check('she washes at the hand-wash counter on the south wall: wash, mask and gloves stand in that order away from the door, facing the wall, 1.5 m or more apart', (() => {
   const counter = CLINIC_FURNITURE.find((f) => f.id === 'cl-counter-wash').rect
-  const ok = PREP_SPOTS.every((s) => s.x > counter.x0 && s.x < counter.x1 + 0.5 && Math.abs(s.heading) < EPS && s.z - counter.z0 >= -1.2 && s.z - counter.z0 <= -0.5)
+  const ok = PREP_SPOTS.every((s) => s.x > counter.x0 && s.x < counter.x1 + 0.5 && Math.abs(s.heading) < EPS && s.z - counter.z0 >= -1.2 && s.z - counter.z0 <= -PLAYER_RADIUS)
   return ok && CLINIC_PREP.wash.x > CLINIC_PREP.mask.x + 1.5 && CLINIC_PREP.mask.x > CLINIC_PREP.gloves.x + 1.5 && wash > CLINIC_PREP.wash.z
 })())
 check('she can stand at each of the three spots and at her stool (nothing solid within her radius), and the three are far enough from her stool', ALL_SPOTS.every((s) => !blockedAt(s.x, s.z)) && PREP_SPOTS.every((s) => Math.hypot(s.x - SEAT_SPOT.x, s.z - SEAT_SPOT.z) > 4))

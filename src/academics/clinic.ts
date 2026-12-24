@@ -26,9 +26,9 @@ export interface PrepStep {
 }
 
 export const PREP_STEPS: PrepStep[] = [
-  { id: 'wash', label: 'Wash your hands', prompt: 'Wash hands', seconds: 3.2, minutes: 2, gesture: 'wash', before: null },
-  { id: 'mask', label: 'Put on a mask', prompt: 'Put on a mask', seconds: 1.8, minutes: 1, gesture: 'mask', before: 'Wash your hands first' },
-  { id: 'gloves', label: 'Put on gloves', prompt: 'Put on gloves', seconds: 2.4, minutes: 1, gesture: 'gloves', before: 'Put on a mask first' },
+  { id: 'wash', label: 'Wash your hands', prompt: 'Wash hands', seconds: 7, minutes: 2, gesture: 'wash', before: null },
+  { id: 'mask', label: 'Put on a mask', prompt: 'Put on a mask', seconds: 5, minutes: 1, gesture: 'mask', before: 'Wash your hands first' },
+  { id: 'gloves', label: 'Put on gloves', prompt: 'Put on gloves', seconds: 6.5, minutes: 1, gesture: 'gloves', before: 'Put on a mask first' },
 ]
 
 /** The steps she has done so far for the next session, in the order she did them. */

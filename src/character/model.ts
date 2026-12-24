@@ -1,5 +1,5 @@
 // The student's 3D model: public/assets/character/player.glb, built by tools/people/build_player.py from MakeHuman's CC0 body
-// (a real human head, hands and feet) with clothes tailored on it. One skinned model of about 49,000 triangles in three draws.
+// (a real human head, hands and feet) with clothes tailored on it. One skinned model of about 49,000 triangles in a few draws.
 import { Bone, FrontSide, type Material, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
@@ -17,12 +17,16 @@ export interface CharacterModel {
   bone: (name: string) => Bone
   /** Where the hips stand in the model (m). */
   hipY: number
-  /** The face, with its morphs: 0 = blink, 1 = smile. */
+  /** The face, with its morphs: 0 = blink, 1 = smile, 2 = open mouth. */
   face: SkinnedMesh
-  /** The clothes; morph 0 lays the coat over her thighs when she sits. */
-  cloth: SkinnedMesh
   mask: Object3D
-  gloves: Object3D
+  gloves: { L: Object3D; R: Object3D }
+  /** A part by name: cloth, coat, strap, bag, skin, eyes, mask, gloveL, gloveR. */
+  part: (name: string) => SkinnedMesh
+  /** Everything with the seated shape (morph 0): the coat and what is sewn on it, the strap. */
+  seated: SkinnedMesh[]
+  /** The colour of the coat: white, or that of the dress she wears at home. */
+  coatColor: (color: string) => void
 }
 
 export function usePlayerGltf(): GLTF {
@@ -41,7 +45,7 @@ export function createCharacterModel(gltf: GLTF): CharacterModel {
     meshes.set(o.name, o as SkinnedMesh)
     // the bones carry her far from where the mesh was made: a culling test against the rest pose would make her vanish
     mesh.frustumCulled = false
-    mesh.castShadow = o.name === 'cloth' || o.name === 'skin'
+    mesh.castShadow = ['cloth', 'coat', 'bag', 'skin'].includes(o.name)
     mesh.receiveShadow = true
     const mat = mesh.material as Material
     mat.shadowSide = FrontSide
@@ -59,8 +63,12 @@ export function createCharacterModel(gltf: GLTF): CharacterModel {
   const eyes = mesh('eyes').material as MeshStandardMaterial
   eyes.envMapIntensity = 1.6
   const mask = mesh('mask')
-  const gloves = mesh('gloves')
+  const gloves = { L: mesh('gloveL'), R: mesh('gloveR') }
+  const coat = mesh('coat')
+  const coatMaterial = (coat.material as MeshStandardMaterial).clone()
+  coat.material = coatMaterial
   mask.visible = false
-  gloves.visible = false
-  return { root, bone, hipY: bone('hips').position.y, face: mesh('skin'), cloth: mesh('cloth'), mask, gloves }
+  gloves.L.visible = false
+  gloves.R.visible = false
+  return { root, bone, hipY: bone('hips').position.y, face: mesh('skin'), mask, gloves, part: mesh, seated: [coat, mesh('strap')], coatColor: (c) => void coatMaterial.color.set(c) }
 }

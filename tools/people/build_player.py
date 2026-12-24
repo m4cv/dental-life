@@ -368,7 +368,7 @@ if __name__ == '__main__':
     hem_d = hemline.query(coat_d[0])[0]
     for i, (p_, n_) in enumerate(zip(coat_d[0].copy(), nn_)):
         if p_[1] > 1.12 and st_.ray_cast(Vec(p_), Vec(n_), 0.06)[0] is not None:
-            coat_d[0][i] = p_ - n_ * 0.012 * smooth(0.012, 0.05, hem_d[i])
+            coat_d[0][i] = p_ - n_ * 0.022 * smooth(0.012, 0.05, hem_d[i])
     # ---- decimate the big pieces
     hij_d = decimate(hj[0], hj[1], 0.50)
     trou = trousers(h, top_y=0.80)
@@ -510,8 +510,11 @@ if __name__ == '__main__':
     i, d = target('expression/units/caucasian/mouth-corner-puller')
     smile[i] += d * SCALE
 
+    opened = np.zeros_like(h.v)
+    i, d = target('expression/units/caucasian/mouth-open')
+    opened[i] += d * SCALE
     bn = normals(h.v[:BODY], body_faces(h))
-    sv, suv, sf, (sn, sw, sb, ss_), svi = split_uv(h.v, sk, nvt, [np.concatenate([bn, np.zeros((len(h.v) - BODY, 3))]), W, blink, smile])
+    sv, suv, sf, (sn, sw, sb, ss_, so_), svi = split_uv(h.v, sk, nvt, [np.concatenate([bn, np.zeros((len(h.v) - BODY, 3))]), W, blink, smile, opened])
     # lash hairs
     lv, lf, ln, lb = [], [], [], []
     rng = np.random.default_rng(1)
@@ -564,7 +567,7 @@ if __name__ == '__main__':
 
     # ---- occluders and ambient occlusion
     allv, allf, off = [], [], 0
-    for v, f, _, _ in cloth:
+    for v, f, _, _ in cloth[:5]:  # not the pockets and buttons: they would stain the coat round them
         allv.append(v); allf += [[i + off for i in q] for q in f]; off += len(v)
     allv.append(sv); allf += [[i + off for i in q] for q in sf]
     tree = bvh(np.concatenate(allv), allf)
@@ -582,19 +585,35 @@ if __name__ == '__main__':
     skel = G.skeleton(B)
 
     print('ao')
-    cv, cn, cc, cj, cw, ct_, off = [], [], [], [], [], [], 0
-    for k, (v, f, col, w) in enumerate(cloth):
-        n = normals(v, f)
-        a = ao(v, n, tree)
-        a = np.clip(0.30 + 0.78 * a, 0, 1)
-        j, q = top4(w)
-        cv.append(v); cn.append(n); cc.append(lin(col) * a[:, None]); cj.append(j); cw.append(q); ct_.append(tris(f) + off); off += len(v)
-    cloth_mesh = dict(v=np.concatenate(cv), n=np.concatenate(cn), c=np.concatenate(cc), joints=np.concatenate(cj), weights=np.concatenate(cw), t=np.concatenate(ct_), mat=cloth_m, morph=[('sit', np.concatenate(sit))])
+    # what she takes off and puts on is kept apart: the lab coat with what is sewn on it, the bag, its strap
+    n_parts = len(parts)
+    kinds = ['coat', 'cloth', 'cloth', 'cloth', 'cloth'] + ['coat'] * (n_parts - 5) + ['strap', 'bag', 'bag', 'bag', 'cloth'] + ['cloth'] * len(flower)
+    assert len(kinds) == len(cloth) and parts[n_parts - 5][1] == '#d9a99f'
+    cloth_meshes = {}
+    for want in ('cloth', 'coat', 'strap', 'bag'):
+        cv, cn, cc, cj, cw, ct_, sm, off = [], [], [], [], [], [], [], 0
+        for k, (v, f, col, w) in enumerate(cloth):
+            if kinds[k] != want:
+                continue
+            n = normals(v, f)
+            a = np.clip(0.30 + 0.78 * ao(v, n, tree), 0, 1)
+            if k == 0:
+                # the arms hang close in the rest pose: their shade would stay on the coat as a stain when they move, so only a soft hint is kept
+                edge = np.array([(q[i], q[(i + 1) % len(q)]) for q in f for i in range(len(q))])
+                deg = np.maximum(np.bincount(edge.ravel(), minlength=len(v)), 1)
+                for _ in range(14):
+                    a = 0.5 * a + 0.5 * (np.bincount(edge[:, 0], a[edge[:, 1]], len(v)) + np.bincount(edge[:, 1], a[edge[:, 0]], len(v))) / deg
+                a = 0.66 + 0.34 * np.clip((a - 0.4) / 0.55, 0, 1)
+            j, q = top4(w)
+            cv.append(v); cn.append(n); cc.append(lin(col) * a[:, None]); cj.append(j); cw.append(q); ct_.append(tris(f) + off); sm.append(sit[k]); off += len(v)
+        cloth_meshes[want] = dict(v=np.concatenate(cv), n=np.concatenate(cn), c=np.concatenate(cc), joints=np.concatenate(cj), weights=np.concatenate(cw), t=np.concatenate(ct_), mat=cloth_m)
+        if want in ('coat', 'strap'):
+            cloth_meshes[want]['morph'] = [('sit', np.concatenate(sm))]
     a = np.ones(len(skin_v)); a[:n0] = np.clip(0.34 + 0.74 * ao(sv, sn, tree, rays=56), 0, 1)
     # shadows on skin are warm
     sc_ = np.stack([a ** 0.75, a, a ** 1.1], 1)
     j, q = top4(skin_w)
-    skin_mesh = dict(v=skin_v, n=skin_n, uv=skin_uv, c=sc_, joints=j, weights=q, t=skin_t, mat=skin_m, morph=[('blink', np.concatenate([sb, np.array(lb)])), ('smile', np.concatenate([ss_, np.zeros((len(lv), 3))]))])
+    skin_mesh = dict(v=skin_v, n=skin_n, uv=skin_uv, c=sc_, joints=j, weights=q, t=skin_t, mat=skin_m, morph=[('blink', np.concatenate([sb, np.array(lb)])), ('smile', np.concatenate([ss_, np.zeros((len(lv), 3))])), ('open', np.concatenate([so_, np.zeros((len(lv), 3))]))])
     ev, evt, ef = load_eyes(h)
     blue = [f for f in ef if not (evt[f[1]][:, 0].min() > 0.86 and evt[f[1]][:, 1].max() < 0.14)]
     en = normals(ev, [f[0] for f in blue])
@@ -606,7 +625,8 @@ if __name__ == '__main__':
     ecy = eye_c(h, 1)[1]
     shade = 0.62 + 0.38 * smooth(ecy + 0.0065, ecy + 0.0005, v2_[:, 1])  # the upper lid's shadow
     eye_mesh = dict(v=v2_, n=n2[used], uv=u2[used], c=np.repeat(shade[:, None], 3, 1), joints=j, weights=q, t=tris(f2_), mat=eye_m)
-    G.mesh('cloth', cloth_mesh, skel)
+    for name_, m_ in cloth_meshes.items():
+        G.mesh(name_, m_, skel)
     G.mesh('skin', skin_mesh, skel)
     G.mesh('eyes', eye_mesh, skel)
     # ---- worn only in the clinic: a surgical mask and nitrile gloves
@@ -626,9 +646,11 @@ if __name__ == '__main__':
     white = G.material('ppe', rough=0.7, double=True)
     mc = np.tile(lin('#a9d3e6'), (len(mv), 1)) * np.clip(0.75 + 0.35 * ao(mv, normals(mv, mf), bvh(mv, mf), 16), 0, 1)[:, None]
     G.mesh('mask', dict(v=mv, n=normals(mv, mf), c=mc, joints=j, weights=q, t=tris(mf), mat=white), skel)
-    gv, gf, used = compact(h.v, [q for q, _ in hand_f])
-    gn = normals(gv, gf)
-    j, q = top4(W[used])
-    G.mesh('gloves', dict(v=gv + gn * 0.0013, n=gn, c=np.tile(lin('#5c8fd6'), (len(gv), 1)) * np.clip(0.4 + 0.65 * ao(gv, gn, tree, 24), 0, 1)[:, None], joints=j, weights=q, t=tris(gf), mat=G.material('glove', rough=0.45)), skel)
+    glove_m = G.material('glove', rough=0.45)
+    for side, k in (('L', 1), ('R', -1)):
+        gv, gf, used = compact(h.v, [q for q, _ in hand_f if h.v[q].mean(0)[0] * k > 0])
+        gn = normals(gv, gf)
+        j, q = top4(W[used])
+        G.mesh(f'glove{side}', dict(v=gv + gn * 0.0013, n=gn, c=np.tile(lin('#5c8fd6'), (len(gv), 1)) * np.clip(0.4 + 0.65 * ao(gv, gn, tree, 24), 0, 1)[:, None], joints=j, weights=q, t=tris(gf), mat=glove_m), skel)
     G.save(out)
-    print('triangles', *(len(m['t']) for m in (cloth_mesh, skin_mesh, eye_mesh)), 'vertices', *(len(m['v']) for m in (cloth_mesh, skin_mesh, eye_mesh)))
+    print('triangles', *(len(m['t']) for m in (*cloth_meshes.values(), skin_mesh, eye_mesh)))

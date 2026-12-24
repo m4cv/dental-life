@@ -7,6 +7,7 @@
 import { Group, Material, MeshStandardMaterial } from 'three'
 import { Batch, disposeGroup, type V3 } from '../home/sceneBuilder.ts'
 import { datePalm, foliage, hedgeRow, plantMaterials } from '../environment/plants.ts'
+import { GLOVE_BOX, MASK_BOX } from '../actions/choreo.ts'
 import { contactMaterial } from '../environment/surface.ts'
 import type { Rect } from '../street/streetLayout.ts'
 import { cx, cz, std, sx, sz, tex } from '../street/buildStreet.ts'
@@ -86,6 +87,8 @@ function campusMaterials() {
     basin: std('#8f9ca6', 0.25, 0.5),
     lamp: new MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff5cc', emissiveIntensity: 0.8, roughness: 0.5 }),
     masksBox: std('#e6f1ee', 0.7),
+    maskBlue: std('#a9d3e6', 0.8),
+    gloveBlue: std('#5c8fd6', 0.6),
     glovesBox: std('#2f7fd1', 0.7),
     roofTank: std('#2a2d31', 0.5),
     roofLeg: std('#6b6b6e', 0.6, 0.4),
@@ -445,14 +448,21 @@ function clinicRoom(b: Batch, m: Mats): void {
   const wallZ = CLINIC.z1 - 0.012
   // the hand-wash counter: two basins with taps, the signs, and the boxes of masks and gloves on the wall
   for (const x of [-185.8, -187.0]) {
-    b.box(m.basin, [0.46, 0.012, 0.36], [x, FLOOR_Y + 0.9, CLINIC.z1 - 0.3], undefined, false)
-    b.cyl(m.steel, 0.015, 0.015, 0.22, [x, FLOOR_Y + 1.01, CLINIC.z1 - 0.12], 6, undefined, false)
-    b.box(m.steel, [0.025, 0.025, 0.14], [x, FLOOR_Y + 1.11, CLINIC.z1 - 0.2], undefined, false)
+    b.cushion(m.steel, [0.56, 0.012, 0.44], [x, FLOOR_Y + 0.903, CLINIC.z1 - 0.32], 0.005, undefined, false)
+    b.box(m.basin, [0.46, 0.006, 0.34], [x, FLOOR_Y + 0.91, CLINIC.z1 - 0.33], undefined, false)
+    b.cyl(m.chairMetal, 0.016, 0.02, 0.24, [x, FLOOR_Y + 1.02, CLINIC.z1 - 0.13], 12, undefined, false)
+    b.box(m.chairMetal, [0.024, 0.02, 0.36], [x, FLOOR_Y + 1.14, CLINIC.z1 - 0.31], undefined, false)
+    b.cyl(m.masksBox, 0.03, 0.03, 0.15, [x + 0.36, FLOOR_Y + 0.975, CLINIC.z1 - 0.25], 14, undefined, false)
+    b.cyl(m.chairMetal, 0.006, 0.006, 0.05, [x + 0.36, FLOOR_Y + 1.07, CLINIC.z1 - 0.25], 8, undefined, false)
   }
   sign(m.signWash, -186.4, FLOOR_Y + 1.7, wallZ, 1.0)
-  b.box(m.masksBox, [0.3, 0.22, 0.12], [-188.4, FLOOR_Y + 1.3, CLINIC.z1 - 0.07], undefined, false)
+  // the open boxes of masks and gloves stand on the edge of the counter, one of each looking out
+  for (const [box, own, at] of [[m.masksBox, m.maskBlue, MASK_BOX], [m.glovesBox, m.gloveBlue, GLOVE_BOX]] as const) {
+    b.cushion(box, [0.24, 0.1, 0.13], [at[0], FLOOR_Y + 0.95, at[2] + 0.01], 0.008, undefined, false)
+    b.box(m.basin, [0.15, 0.004, 0.06], [at[0], FLOOR_Y + 1.001, at[2] + 0.01], undefined, false)
+    b.cushion(own, [0.1, 0.035, 0.03], [at[0], FLOOR_Y + 1.012, at[2] + 0.01], 0.012, [0.3, 0.2, 0], false)
+  }
   sign(m.signMask, -188.4, FLOOR_Y + 1.7, wallZ, 0.8)
-  b.box(m.glovesBox, [0.3, 0.22, 0.12], [-190.8, FLOOR_Y + 1.3, CLINIC.z1 - 0.07], undefined, false)
   sign(m.signGloves, -190.8, FLOOR_Y + 1.7, wallZ, 0.8)
   // the sterilising counter: two autoclaves and their sign
   for (const x of [-196.3, -194.7]) {

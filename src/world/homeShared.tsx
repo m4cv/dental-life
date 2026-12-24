@@ -1,14 +1,19 @@
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { CircleGeometry, PlaneGeometry, type BufferGeometry } from 'three'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import { usePlayerStore } from '@/state/usePlayerStore'
 import type { buildHome } from '@/home/buildHome'
 import { CAMERA_ONLY_COLLIDERS, FRONT_DOOR_COLLIDER, HOME_COLLIDERS, SPOTS } from '@/home/homeLayout'
 import { actionFor, isHomeSpotId, promptFor } from '@/home/routine'
+import { WARDROBE_DOOR, WARDROBE_OPEN, sample, scriptOf } from '@/actions/choreo'
+import { live } from '@/actions/live'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import type { RigInteraction } from './PlayerRig'
 
 // What the home scene (Stage 4) and the neighbourhood scene (Stage 5) share: the colliders of the
 // house with the front door shut and open, the morning-routine interaction, the animation of the
-// door and the notebook, and the three warm lights seen in the photographs.
+// doors and the tap, and the three warm lights seen in the photographs.
 
 /** Colliders with the front door shut, and with it open (the doorway is then a gap). */
 export const COLLIDERS_SHUT = [...HOME_COLLIDERS, FRONT_DOOR_COLLIDER]
@@ -29,7 +34,7 @@ export const INTERACTION: RigInteraction = {
   },
 }
 
-/** Swings the front door with the routine and hides the notebook once it is packed. */
+/** Swings the front door with the routine, slides the wardrobe's door and runs the bathroom tap. */
 export function useHomeAnimation(home: ReturnType<typeof buildHome>): void {
   const doorAngle = useRef(0)
   useFrame((_, delta) => {
@@ -37,8 +42,30 @@ export function useHomeAnimation(home: ReturnType<typeof buildHome>): void {
     const wanted = routine.doorOpen ? DOOR_OPEN_ANGLE : 0
     doorAngle.current += (wanted - doorAngle.current) * (1 - Math.exp(-5 * Math.min(delta, 0.1)))
     home.frontDoor.rotation.y = doorAngle.current
-    home.notebook.visible = !routine.done.includes('pack')
+    // the wardrobe opens under her hand and slides shut again; the bathroom tap runs while she needs it
+    home.wardrobeDoor.position.x = WARDROBE_DOOR.x + (live.id === 'dress' ? sample(WARDROBE_OPEN, live.p) * WARDROBE_DOOR.slide : 0)
+    home.water.visible = live.id === 'brush' && sample(scriptOf('brush')?.water, live.p) > 0.5
   })
+}
+
+/** The two mirrors of the home: they show her while she stands near one (a second look at the room, drawn small, and only then). */
+export function HomeMirrors() {
+  const mirrors = useMemo(() => {
+    const make = (geometry: BufferGeometry, x: number, y: number, z: number, turn: number) => {
+      const r = new Reflector(geometry, { textureWidth: 512, textureHeight: 512, color: 0xbfc4c8, multisample: 0 })
+      r.position.set(x, y, z)
+      r.rotation.y = turn
+      r.visible = false
+      return r
+    }
+    return [make(new CircleGeometry(0.445, 40), 5.2, 1.5, -6.372, 0), make(new PlaneGeometry(0.5, 0.7), 6.968, 1.5, -7.7, -Math.PI / 2)]
+  }, [])
+  useEffect(() => () => mirrors.forEach((r) => { r.geometry.dispose(); r.dispose() }), [mirrors])
+  useFrame(() => {
+    const { x, z } = usePlayerStore.getState()
+    for (const r of mirrors) r.visible = Math.hypot(r.position.x - x, r.position.z - z) < 1.7
+  })
+  return <>{mirrors.map((r) => <primitive key={r.uuid} object={r} />)}</>
 }
 
 /** The chandelier, the bedside lamp and the dining pendant. */
