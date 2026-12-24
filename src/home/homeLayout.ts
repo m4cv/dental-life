@@ -265,7 +265,7 @@ export const SPOTS: Spot[] = [
   { id: 'dress', x: 4.52, z: -3.72, heading: 0, radius: 0.85 },
   { id: 'eat', x: 4.86, z: -7.66, heading: Math.PI, radius: 0.8 },
   { id: 'pack', x: 2.6, z: -8.45, heading: Math.PI / 2, radius: 0.85 },
-  { id: 'door', x: 2.56, z: -0.4, heading: 0, radius: 1.0 },
+  { id: 'door', x: 2.56, z: -0.4, heading: 0, radius: 1.35 },
 ]
 
 export function spotById(id: Spot['id']): Spot {

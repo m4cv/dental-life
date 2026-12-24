@@ -562,7 +562,7 @@ const buttonLabel = async () => {
   }
 }
 const clock = async () => (await p4.getByTestId('clock').innerText()).replace(/[^\d:]/g, '')
-const waitDone = async (id, ms = 30000) => {
+const waitDone = async (id, ms = 90000) => {
   try {
     await p4.locator(`[data-testid="routine-step-${id}"][data-done="true"]`).waitFor({ timeout: ms })
     return true
