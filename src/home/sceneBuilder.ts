@@ -20,6 +20,8 @@ import {
   Vector3,
 } from 'three'
 
+import { uneven } from '../environment/surface.ts'
+
 export type V3 = [number, number, number]
 
 interface Slot {
@@ -59,6 +61,72 @@ function mergeNonIndexed(geos: BufferGeometry[]): BufferGeometry {
   return out
 }
 
+/**
+ * A box whose edges are rounded off by `r`: 24 corners that keep the normal of their own face, so the light runs over the edge
+ * instead of stopping at it. Real furniture has no knife edges, and the thin highlight along them is what makes it look solid.
+ */
+export function softBox(w: number, h: number, d: number, r: number): BufferGeometry {
+  const half = [w / 2, h / 2, d / 2]
+  const position: number[] = []
+  const normal: number[] = []
+  const uv: number[] = []
+  const corner = (axis: number, s: readonly number[]): void => {
+    const p = [0, 1, 2].map((i) => s[i] * (half[i] - (i === axis ? 0 : r)))
+    const n = [0, 0, 0]
+    n[axis] = s[axis]
+    position.push(p[0], p[1], p[2])
+    normal.push(n[0], n[1], n[2])
+    const u = [p[0] / w, p[1] / h, p[2] / d]
+    if (axis === 0) uv.push(0.5 - s[0] * u[2], 0.5 + u[1])
+    else if (axis === 1) uv.push(0.5 + u[0], 0.5 - s[1] * u[2])
+    else uv.push(0.5 + s[2] * u[0], 0.5 + u[1])
+  }
+  /** Pushes a triangle, turned so that it faces away from the middle. */
+  const tri = (a: [number, number[]], b: [number, number[]], c: [number, number[]]): void => {
+    const at = ([axis, s]: [number, number[]]) => [0, 1, 2].map((i) => s[i] * (half[i] - (i === axis ? 0 : r)))
+    const [p, q, t] = [at(a), at(b), at(c)]
+    const e = [q[0] - p[0], q[1] - p[1], q[2] - p[2]]
+    const f = [t[0] - p[0], t[1] - p[1], t[2] - p[2]]
+    const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]
+    const out = n[0] * (p[0] + q[0] + t[0]) + n[1] * (p[1] + q[1] + t[1]) + n[2] * (p[2] + q[2] + t[2]) > 0
+    for (const v of out ? [a, b, c] : [a, c, b]) corner(v[0], v[1])
+  }
+  for (let axis = 0; axis < 3; axis++) {
+    const i = (axis + 1) % 3
+    const j = (axis + 2) % 3
+    const s = (a: number, b: number, c: number) => {
+      const v = [0, 0, 0]
+      v[axis] = a
+      v[i] = b
+      v[j] = c
+      return v
+    }
+    for (const a of [-1, 1]) {
+      // the face
+      tri([axis, s(a, -1, -1)], [axis, s(a, 1, -1)], [axis, s(a, 1, 1)])
+      tri([axis, s(a, -1, -1)], [axis, s(a, 1, 1)], [axis, s(a, -1, 1)])
+      // the edge it shares with the next axis' face
+      for (const b of [-1, 1]) {
+        tri([axis, s(a, b, -1)], [axis, s(a, b, 1)], [i, s(a, b, 1)])
+        tri([axis, s(a, b, -1)], [i, s(a, b, 1)], [i, s(a, b, -1)])
+      }
+    }
+  }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri([0, [x, y, z]], [1, [x, y, z]], [2, [x, y, z]])
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3))
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3))
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
+  return g
+}
+
+/** How much a box of this size is rounded: furniture and fittings are, walls and slabs keep their exact edges. */
+function softness(size: V3): number {
+  const small = Math.min(size[0], size[1], size[2])
+  const large = Math.max(size[0], size[1], size[2])
+  return small < 0.018 || large > 5 || small > 1.6 ? 0 : Math.min(0.016, small * 0.28)
+}
+
 export class Batch {
   private slots = new Map<string, Slot>()
   private m = new Matrix4()
@@ -87,7 +155,21 @@ export class Batch {
   }
 
   box(material: Material, size: V3, pos: V3, rot?: V3, cast = true): void {
-    this.add(material, new BoxGeometry(size[0], size[1], size[2]), pos, rot, cast)
+    const r = softness(size)
+    this.add(material, r > 0 ? softBox(size[0], size[1], size[2], r) : new BoxGeometry(size[0], size[1], size[2]), pos, rot, cast)
+  }
+
+  /** An upholstered block: a box with its edges rounded by `r` metres (seats, backs, mattresses, cushions). */
+  cushion(material: Material, size: V3, pos: V3, r: number, rot?: V3, cast = true): void {
+    this.add(material, softBox(size[0], size[1], size[2], Math.min(r, Math.min(size[0], size[1], size[2]) * 0.49)), pos, rot, cast)
+  }
+
+  /** A cylinder with a texture repeated round it and up it. */
+  tiled(material: Material, rTop: number, rBottom: number, height: number, pos: V3, seg: number, repeat: [number, number], cast = true): void {
+    const g = new CylinderGeometry(rTop, rBottom, height, seg, 1, true)
+    const uv = g.getAttribute('uv') as BufferAttribute
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * repeat[0], uv.getY(i) * repeat[1])
+    this.add(material, g, pos, [0, 0, 0], cast)
   }
 
   cyl(material: Material, rTop: number, rBottom: number, height: number, pos: V3, seg = 16, rot?: V3, cast = true): void {
@@ -139,6 +221,7 @@ export class Batch {
   build(): Group {
     const group = new Group()
     for (const slot of this.slots.values()) {
+      uneven(slot.material)
       const mesh = new Mesh(mergeNonIndexed(slot.geos), slot.material)
       mesh.castShadow = slot.cast
       mesh.receiveShadow = true
@@ -177,6 +260,8 @@ export function disposeGroup(root: Group): void {
     const std = mat as MeshStandardMaterial
     if (std.map) texs.add(std.map)
     if (std.emissiveMap) texs.add(std.emissiveMap)
+    if (std.normalMap) texs.add(std.normalMap)
+    if (std.roughnessMap) texs.add(std.roughnessMap)
     mat.dispose()
   }
   for (const t of texs) t.dispose()

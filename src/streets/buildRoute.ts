@@ -8,7 +8,7 @@
 // each chunk is its own set of merged meshes with its own bounding sphere, which lets three.js skip what
 // is behind her or too far away to matter (the fog hides it anyway) instead of drawing the whole route
 // every frame. The materials are shared by all chunks.
-import { Group, Material, MeshStandardMaterial } from 'three'
+import { Group, Material } from 'three'
 import { Batch, disposeGroup, type V3 } from '../home/sceneBuilder.ts'
 import { Y_PAINT, Y_ROAD, building, cx, cz, lamp, materials, palm, std, sx, sz, tex, type Mats } from '../street/buildStreet.ts'
 import { BOULEVARD, LAMP_R } from '../street/streetLayout.ts'
@@ -202,7 +202,7 @@ export function buildRoute(): Route {
   university(c, m)
   const group = c.build()
   const all: Material[] = []
-  for (const v of Object.values(m)) for (const x of Array.isArray(v) ? v : [v]) all.push(x as MeshStandardMaterial)
+  for (const v of Object.values(m)) for (const x of Array.isArray(v) ? v : v instanceof Material ? [v] : Object.values(v)) all.push(x as Material)
   return {
     group,
     dispose: () => {

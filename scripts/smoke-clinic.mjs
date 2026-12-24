@@ -192,8 +192,14 @@ const press = async (x, z) => {
 }
 /** Walks to a spot until the button shows (stepping closer once if it does not). */
 const toSpot = async (x, z, path = []) => {
-  await route([...path, [x, z]], { tol: 0.2 })
-  let l = await label()
+  // she may stand between the stool, the tray and the patient chair: step back out into the lane behind the stool first
+  const at = await read4()
+  if (at && at.x < -185.2 && at.x > -188 && at.z < -492.4 && at.z > -495) await route([[-186.4, -494.5], [-184.2, -494.5]], { tol: 0.35, ms: 25000 })
+  let l = null
+  for (let k = 0; k < 3 && !l; k++) {
+    await route(k ? [[x, z]] : [...path, [x, z]], { tol: k ? 0.3 : 0.25, ms: 30000 })
+    l = await label()
+  }
   if (!l) {
     await walkTo(x, z, { tol: 0.12, ms: 20000 })
     l = await label()

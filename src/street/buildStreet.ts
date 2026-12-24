@@ -2,7 +2,9 @@
 // buildings of both lanes and Ninety Street, the walled yard around the home with its gate and roof,
 // street lamps, palms, bins and the barriers. Three.js only; no React. Positions come from
 // streetLayout.ts, the same data the physics uses.
-import { Group, Material, MeshStandardMaterial } from 'three'
+import { Group, Material, MeshStandardMaterial, type Texture } from 'three'
+import { datePalm, plantMaterials } from '../environment/plants.ts'
+import { surfaced } from '../environment/surface.ts'
 import { Batch, disposeGroup, type V3 } from '../home/sceneBuilder.ts'
 import {
   ASPHALT, BARRIERS, BARRIER_H, BINS, BIN, BOULEVARD, CROSSING, GATE, HOUSE_RECTS, LAMPS, LAMP_R, LOTS, PALMS, PARAPET_H, PARAPET_LINES,
@@ -18,7 +20,8 @@ export interface Street {
 }
 
 export const std = (color: string, roughness = 0.95, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness })
-export const tex = (map: MeshStandardMaterial['map'], roughness = 0.95, color = '#ffffff') => new MeshStandardMaterial({ map, roughness, color })
+/** A drawn texture as a material with relief and, where the drawing shows glass, shine. */
+export const tex = (map: Texture, roughness = 0.95, color = '#ffffff', depth = 1) => surfaced(map, { roughness, depth }, color)
 
 export function materials() {
   const paving = pavingTexture()
@@ -37,8 +40,7 @@ export function materials() {
     pole: std('#5c6168', 0.55, 0.5),
     lampHead: std('#8a9097', 0.5, 0.4),
     lampGlow: new MeshStandardMaterial({ color: '#fff4d2', emissive: '#ffe9b0', emissiveIntensity: 0.55, roughness: 0.5 }),
-    trunk: std('#8b6e4e', 1),
-    frond: std('#4d8a3a', 0.9),
+    plants: plantMaterials(),
     bin: std('#2f6e40', 0.7),
     binLid: std('#1f4a2b', 0.7),
     gate: std('#2f4a3a', 0.5, 0.35),
@@ -164,20 +166,7 @@ function plot(b: Batch, m: Mats): void {
 // ---------------------------------------------------------------------------------------------
 
 export function palm(b: Batch, m: Mats, x: number, z: number, h: number): void {
-  const trunkH = h * 0.86
-  b.cyl(m.trunk, 0.13, 0.2, trunkH, [x, trunkH / 2, z], 8)
-  const top = trunkH
-  const L = 2.5
-  const count = 10
-  for (let i = 0; i < count; i++) {
-    const yaw = (i / count) * Math.PI * 2 + (i % 2) * 0.15
-    const droop = 0.28 + (i % 3) * 0.2
-    const ex = Math.sin(yaw) * Math.cos(droop) * (L / 2)
-    const ey = -Math.sin(droop) * (L / 2)
-    const ez = Math.cos(yaw) * Math.cos(droop) * (L / 2)
-    b.box(m.frond, [0.42, 0.05, L], [x + ex, top + ey, z + ez], [droop, yaw, 0])
-  }
-  b.sphere(m.frond, 0.22, [x, top + 0.05, z], 8)
+  datePalm(b, m.plants, x, 0, z, h)
 }
 
 export function lamp(b: Batch, m: Mats, x: number, z: number): void {
@@ -218,7 +207,7 @@ export function buildStreet(): Street {
   props(b, m)
   const group = b.build()
   const all: Material[] = []
-  for (const v of Object.values(m)) for (const x of Array.isArray(v) ? v : [v]) all.push(x)
+  for (const v of Object.values(m)) for (const x of Array.isArray(v) ? v : v instanceof Material ? [v] : Object.values(v)) all.push(x as Material)
   return {
     group,
     dispose: () => {

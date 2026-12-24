@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { PointLight } from 'three'
-import { PALETTE } from '@/config/palette'
 import { buildGrid, queryGrid } from '@/controls/spatial'
+import { SkyLight } from '@/environment/SkyLight'
+import { CampusPeople } from '@/npcs/CampusPeople'
 import { buildHome } from '@/home/buildHome'
 import { CAMERA_ONLY_COLLIDERS, CEILING_Y, FRONT_DOOR_COLLIDER, HOME_SPAWN } from '@/home/homeLayout'
 import { formatClock } from '@/home/routine'
@@ -19,6 +20,7 @@ import { buildCampus } from '@/university/buildCampus'
 import { CEIL_Y, enteredBuilding, floorHeightAt, insideBuilding } from '@/university/uniLayout'
 import { buildCar } from '@/vehicle/buildCar'
 import { carFromQuery, startsDriving } from '@/vehicle/carLayout'
+import { CarDriver } from './CarDriver'
 import { CAMPUS_INTERACTION } from './campusInteraction'
 import { HomeLights, useHomeAnimation } from './homeShared'
 import { PlayerRig, type RigConfig } from './PlayerRig'
@@ -42,7 +44,9 @@ const GRIDS = {
 
 /** Indoors the sun is mostly overhead (soft shadows under the furniture); outdoors it is a low morning sun from the east. */
 const SUN_INDOORS = { offset: [2, 14, 3], intensity: 0.9 } as const
-const SUN_OUTDOORS = { offset: [20, 16, 8], intensity: 2.3 } as const
+/** Inside the university there are floors above her: no sun at all, the ceiling panels light the rooms. */
+const SUN_NONE = { offset: [2, 14, 3], intensity: 0 } as const
+const SUN_OUTDOORS = { offset: [20, 16, 8], intensity: 2.7 } as const
 
 /**
  * Stage 5: the home, its walled yard and the neighbourhood around it as ONE world, so she walks out
@@ -67,6 +71,8 @@ export function NeighbourhoodScene() {
   const route = useMemo(() => buildRoute(), [])
   const campus = useMemo(() => buildCampus(), [])
   const campusLight = useRef<PointLight>(null)
+  /** Under a roof: the sky lights less, and only through the windows. */
+  const roof = useRef(true)
   const spawn = useMemo(() => spawnFromQuery(window.location.search, BOUNDS, HOME_SPAWN), [])
   const car = useMemo(() => buildCar(), [])
   const carStart = useMemo(() => carFromQuery(window.location.search, BOUNDS), [])
@@ -119,15 +125,16 @@ export function NeighbourhoodScene() {
       groundAt: floorHeightAt,
       onFrame: (x, z) => {
         // the light inside the university travels with her and fades away outdoors
+        roof.current = insideHome(x, z) || insideBuilding(x, z)
         const light = campusLight.current
         if (!light) return
         light.position.set(x, floorHeightAt(x, z) + 3.1, z)
-        light.intensity += ((insideBuilding(x, z) ? 22 : 0) - light.intensity) * 0.2
+        light.intensity += ((insideBuilding(x, z) ? 17 : 0) - light.intensity) * 0.2
       },
       ceilingY: (x, z) => (insideHome(x, z) ? CEILING_Y : insideBuilding(x, z) ? CEIL_Y : Infinity),
       camDist: 3.6,
       sun: { ...SUN_INDOORS, half: 12, far: 80 },
-      sunAt: (x, z) => (insideHome(x, z) || insideBuilding(x, z) ? SUN_INDOORS : SUN_OUTDOORS),
+      sunAt: (x, z) => (insideBuilding(x, z) ? SUN_NONE : insideHome(x, z) ? SUN_INDOORS : SUN_OUTDOORS),
       interaction: CAMPUS_INTERACTION,
       vehicle: {
         start: carStart,
@@ -143,17 +150,17 @@ export function NeighbourhoodScene() {
 
   return (
     <>
-      <color attach="background" args={[PALETTE.sky]} />
-      <fog attach="fog" args={[PALETTE.haze, 45, 190]} />
-      <hemisphereLight args={['#f3efe6', '#b9a98c', 0.75]} />
-      <ambientLight intensity={0.28} color="#fff3df" />
+      <SkyLight sun={SUN_OUTDOORS.offset} inside={() => roof.current} />
+      <hemisphereLight args={['#f3efe6', '#b9a98c', 0.35]} />
       <HomeLights />
       <primitive object={home.group} />
       <primitive object={street.group} />
       <primitive object={route.group} />
       <primitive object={campus.group} />
+      <CampusPeople />
       <pointLight ref={campusLight} intensity={0} distance={15} decay={2} color="#fff1d6" />
       <primitive object={car.group} />
+      <CarDriver car={car} />
       <PlayerRig config={rig} />
     </>
   )

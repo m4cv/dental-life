@@ -11,12 +11,18 @@ export const DOORS = ['#5b3a29', '#2f4f6f', '#3d5d3f', '#6b6e72', '#7a2f2f'] as 
 /** Sign colours of the shops (the last two are open shops with a lit interior). */
 export const SIGNS = ['#2d5aa8', '#b8352f', '#2f8a4b', '#d98a1f', '#6b4a9a'] as const
 
+/**
+ * Every texture is drawn in the small units its author chose (128 or 256 to a side) but on a canvas several times finer, so
+ * edges stay crisp when she stands next to a wall: about 512 px for the short side.
+ */
 export function make(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const k = Math.max(1, Math.min(4, Math.round(512 / Math.min(w, h)), Math.floor(1024 / Math.max(w, h))))
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  const g = c.getContext('2d')
+  c.width = w * k
+  c.height = h * k
+  const g = c.getContext('2d', { willReadFrequently: true })
   if (!g) throw new Error('2D canvas is not available')
+  g.scale(k, k)
   return [c, g]
 }
 
@@ -24,7 +30,7 @@ export function finish(c: HTMLCanvasElement): CanvasTexture {
   const t = new CanvasTexture(c)
   t.wrapS = t.wrapT = RepeatWrapping
   t.colorSpace = SRGBColorSpace
-  t.anisotropy = 4
+  t.anisotropy = 8
   return t
 }
 
@@ -37,15 +43,47 @@ export function rng(seed: number): () => number {
   }
 }
 
-/** Plaster: the base colour plus faint speckles and a darker streak under the roof edge. */
+/** Soft blotches of light and dark that wrap round the edges: walls and roads are never one flat colour. */
+export function mottle(g: CanvasRenderingContext2D, w: number, h: number, seed: number, strength: number, count = 26): void {
+  const r = rng(seed)
+  for (let i = 0; i < count; i++) {
+    const x = r() * w
+    const y = r() * h
+    const s = (0.08 + r() * 0.22) * w
+    const dark = r() < 0.55
+    const a = strength * (0.4 + r() * 0.6)
+    for (const ox of [-w, 0, w]) {
+      for (const oy of [-h, 0, h]) {
+        if (x + ox + s < 0 || x + ox - s > w || y + oy + s < 0 || y + oy - s > h) continue
+        const grad = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, s)
+        grad.addColorStop(0, dark ? `rgba(70,55,35,${a})` : `rgba(255,250,235,${a})`)
+        grad.addColorStop(1, dark ? 'rgba(70,55,35,0)' : 'rgba(255,250,235,0)')
+        g.fillStyle = grad
+        g.fillRect(x + ox - s, y + oy - s, s * 2, s * 2)
+      }
+    }
+  }
+}
+
+/** Plaster: the base colour with blotches, a fine grain, and faint streaks where rain and dust ran down. */
 export function plaster(g: CanvasRenderingContext2D, w: number, h: number, color: string, seed: number): void {
   g.fillStyle = color
   g.fillRect(0, 0, w, h)
-  const r = rng(seed)
-  for (let i = 0; i < 160; i++) {
-    g.fillStyle = r() < 0.5 ? 'rgba(90,70,40,0.05)' : 'rgba(255,255,255,0.06)'
-    const s = 1 + r() * 3
+  mottle(g, w, h, seed, 0.07)
+  const r = rng(seed + 1)
+  for (let i = 0; i < 2200; i++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(80,60,35,0.06)' : 'rgba(255,255,255,0.07)'
+    const s = 0.4 + r() * 0.9
     g.fillRect(r() * w, r() * h, s, s)
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = r() * w
+    const len = h * (0.25 + r() * 0.6)
+    const grad = g.createLinearGradient(0, 0, 0, len)
+    grad.addColorStop(0, 'rgba(75,60,40,0.10)')
+    grad.addColorStop(1, 'rgba(75,60,40,0)')
+    g.fillStyle = grad
+    g.fillRect(x, 0, 0.8 + r() * 2.6, len)
   }
 }
 
@@ -213,39 +251,62 @@ export function shopBayTexture(accent: number): CanvasTexture {
   return finish(c)
 }
 
-/** Asphalt: dark grey with fine speckle. */
+/** Asphalt: grey with a dense grain, worn patches, a tar seam and hairline cracks. 4 m to a side. */
 export function asphaltTexture(): CanvasTexture {
-  const [c, g] = make(128, 128)
-  g.fillStyle = '#505156'
-  g.fillRect(0, 0, 128, 128)
+  const [c, g] = make(256, 256)
+  g.fillStyle = '#6a6a6b'
+  g.fillRect(0, 0, 256, 256)
+  mottle(g, 256, 256, 6, 0.1, 34)
   const r = rng(5)
-  for (let i = 0; i < 700; i++) {
-    const v = 60 + Math.floor(r() * 50)
-    g.fillStyle = `rgba(${v},${v},${v + 3},0.35)`
-    g.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1 + r() * 2)
+  for (let i = 0; i < 16000; i++) {
+    const v = 60 + Math.floor(r() * 110)
+    g.fillStyle = `rgba(${v},${v},${v - 3},0.32)`
+    const s = 0.5 + r() * 0.9
+    g.fillRect(r() * 256, r() * 256, s, s)
   }
+  g.lineCap = 'round'
+  const crack = (x: number, y: number, n: number, dir: number, width: number, alpha: number) => {
+    g.strokeStyle = `rgba(38,36,35,${alpha})`
+    g.lineWidth = width
+    g.beginPath()
+    g.moveTo(x, y)
+    for (let i = 0; i < n; i++) {
+      dir += (r() - 0.5) * 1.1
+      x += Math.cos(dir) * 7
+      y += Math.sin(dir) * 7
+      g.lineTo(x, y)
+    }
+    g.stroke()
+  }
+  crack(40, 30, 13, 0.6, 0.8, 0.5)
+  crack(170, 60, 10, 1.9, 0.6, 0.42)
+  crack(110, 170, 12, 0.1, 0.7, 0.45)
   return finish(c)
 }
 
-/** Light-grey concrete paving, 2 m × 2 m in four slabs. */
+/** Concrete paving, 2 m × 2 m in four slabs, each its own shade, with worn edges. */
 export function pavingTexture(): CanvasTexture {
-  const [c, g] = make(128, 128)
-  g.fillStyle = '#bdbab1'
-  g.fillRect(0, 0, 128, 128)
+  const [c, g] = make(256, 256)
   const r = rng(9)
-  for (let i = 0; i < 300; i++) {
-    g.fillStyle = r() < 0.5 ? 'rgba(80,70,55,0.06)' : 'rgba(255,255,255,0.08)'
-    g.fillRect(r() * 128, r() * 128, 2 + r() * 3, 2 + r() * 3)
+  const shades = ['#c3beb2', '#bab5a9', '#c9c4b8', '#beb8aa']
+  shades.forEach((s, i) => {
+    g.fillStyle = s
+    g.fillRect((i % 2) * 128, Math.floor(i / 2) * 128, 128, 128)
+  })
+  mottle(g, 256, 256, 17, 0.08, 30)
+  for (let i = 0; i < 7000; i++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(80,70,55,0.12)' : 'rgba(255,255,255,0.12)'
+    const s = 0.5 + r() * 1.1
+    g.fillRect(r() * 256, r() * 256, s, s)
   }
-  g.strokeStyle = 'rgba(70,64,56,0.5)'
-  g.lineWidth = 2
-  g.strokeRect(0, 0, 128, 128)
-  g.beginPath()
-  g.moveTo(64, 0)
-  g.lineTo(64, 128)
-  g.moveTo(0, 64)
-  g.lineTo(128, 64)
-  g.stroke()
+  for (const [x, y] of [[0, 0], [128, 0], [0, 128], [128, 128]]) {
+    g.strokeStyle = 'rgba(255,255,255,0.22)'
+    g.lineWidth = 1.2
+    g.strokeRect(x + 2.6, y + 2.6, 122.8, 122.8)
+    g.strokeStyle = 'rgba(72,64,54,0.75)'
+    g.lineWidth = 2.6
+    g.strokeRect(x, y, 128, 128)
+  }
   return finish(c)
 }
 

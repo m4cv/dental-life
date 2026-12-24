@@ -3,7 +3,7 @@
 A mobile-first 3D life simulation of a fourth-year dental student living in Yemen.
 Runs in the phone's browser from a web link — no install, no second device.
 
-**Current status: Stage 10 — Dental Clinic (v0.10.0).**
+**Current status: Stage 10 — Dental Clinic, with new graphics (v0.10.1).**
 The game is played **with the phone held sideways (landscape)**. Tap **New Game** and you wake up in the bedroom of a single-storey home built from the photographs: the living room (dark glossy tiles with white lace pattern, grey velvet sofa, black marble television wall), the dining area (white marble table, blue-grey chairs), the bedroom (white beams, champagne curtains, sage-green bed), the dressing table with its round lit mirror, and a plain bathroom. A **morning routine** has five steps — brush your teeth, check the mirror, straighten your coat, have breakfast, pack your notebook — each done with the **Interact** button that appears when you stand at the right place. The front door stays shut until all five are done.
 
 Since Stage 5 the door opens onto a **walled yard with a gate**, then a **narrow lane** between two- to four-storey flat-roofed buildings, side lanes, and **Ninety Street (شارع التسعين)**: a wide divided road with pavements, a median with palms and street lamps, a pedestrian crossing and shops on both sides. It is all one world — no loading screen between the bedroom and the street — and a chip at the top names where you are (At home, Home yard, Neighbourhood lane, Ninety Street). A road-works barrier closes the south end of Ninety Street; the north end is open since Stage 7.
@@ -79,3 +79,9 @@ React Router, Rapier physics. They arrive in the stage that needs them.
 | `reference/photos/<category>/` | **Original photographs — never modified.** Kept local, not in the public repository |
 | `reference/INDEX.md` | What each photo shows, and what is still missing (local only) |
 | `docs/` | Architecture and planning notes |
+
+## Models and credits
+
+The student and the people of the campus are built by the scripts in `tools/people/` from the human body of the
+[MakeHuman](https://github.com/makehumancommunity/makehuman) project, whose assets are released under CC0 (public domain); the
+clothes, the skin painting and the shaping are this project's own. See `docs/ARCHITECTURE.md`, "Graphics (v0.10.1)".

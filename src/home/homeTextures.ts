@@ -3,11 +3,14 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
 
 function make(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  // drawn in the small units below, on a canvas fine enough to stand next to
+  const k = Math.max(1, Math.min(4, Math.round(512 / Math.min(w, h))))
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  const g = c.getContext('2d')
+  c.width = w * k
+  c.height = h * k
+  const g = c.getContext('2d', { willReadFrequently: true })
   if (!g) throw new Error('2D canvas is not available')
+  g.scale(k, k)
   return [c, g]
 }
 
@@ -15,7 +18,7 @@ function finish(c: HTMLCanvasElement, repeat = true): CanvasTexture {
   const t = new CanvasTexture(c)
   if (repeat) t.wrapS = t.wrapT = RepeatWrapping
   t.colorSpace = SRGBColorSpace
-  t.anisotropy = 4
+  t.anisotropy = 8
   return t
 }
 

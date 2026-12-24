@@ -1,6 +1,8 @@
 // Builds the whole home as a handful of merged meshes (see sceneBuilder.ts). Three.js only.
 // What it draws follows the photographs; where the photographs say nothing (the bathroom, the
 // bedroom floor, the porch) it uses plain, neutral stand-ins, and the report says so.
+import { foliage, plantMaterials } from '../environment/plants.ts'
+import { surfaced } from '../environment/surface.ts'
 import { BoxGeometry, DoubleSide, Group, Material, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Texture } from 'three'
 import { Batch, pleatedSheet, type V3 } from './sceneBuilder'
 import {
@@ -27,12 +29,12 @@ function materials() {
     ceiling: std('#f1eee6', 1),
     beam: std('#e8e4da', 0.95),
     trim: std('#efece6', 0.7),
-    tileDark: new MeshStandardMaterial({ map: floorTileTexture(), roughness: 0.3, metalness: 0.05 }),
-    floorBed: std('#cdc3b3', 0.55),
+    tileDark: surfaced(floorTileTexture(), { roughness: 0.22, glass: 0.22, depth: 0.35 }),
+    floorBed: std('#cdc3b3', 0.38),
     floorBath: std('#d9dede', 0.3),
     concrete: std('#bdb5a6', 0.95),
     sand: std('#cdbb94', 1),
-    doorWood: new MeshStandardMaterial({ map: darkWoodTexture(), roughness: 0.6 }),
+    doorWood: surfaced(darkWoodTexture(), { roughness: 0.5, glass: 0.5, depth: 0.8 }),
     marbleBlack: new MeshStandardMaterial({ map: blackMarbleTexture(), roughness: 0.18, metalness: 0.1 }),
     marbleWhite: new MeshStandardMaterial({ map: marbleWhite, roughness: 0.2 }),
     tv: new MeshStandardMaterial({ color: '#111113', roughness: 0.4 }),
@@ -65,10 +67,10 @@ function materials() {
     gold: std('#c9a24a', 0.35, 0.8),
     ac: std('#f4f4f2', 0.5),
     fan: std('#f1efe9', 0.6),
-    mirror: std('#b7c5cc', 0.06, 0.6),
+    mirror: std('#dfe6ea', 0.04, 1),
     chrome: std('#c9ced2', 0.2, 0.9),
     rose: std('#b3243a', 0.8),
-    foliage: std('#5d7a45', 0.95),
+    plants: plantMaterials(),
     trunk: std('#6b4f35', 0.95),
     brass: std('#b99a54', 0.4, 0.7),
     blue: std('#7f9bc2', 0.7),
@@ -175,34 +177,32 @@ function livingRoom(b: Batch, m: Mats): void {
   b.sphere(m.warm, 0.05, [3.3, 2.15, -4.1], 8)
 
   // long grey velvet sofa on the west wall with bolster arms and burgundy / black cushions
-  b.box(m.sofa, [0.95, 0.4, 4.3], [0.475, 0.22, -3.15])
-  b.box(m.sofa, [0.72, 0.12, 4.12], [0.6, 0.46, -3.15])
-  b.box(m.sofa, [0.22, 0.6, 4.3], [0.11, 0.78, -3.15])
-  b.box(m.sofa, [0.8, 0.34, 0.3], [0.5, 0.62, -1.15])
-  b.box(m.sofa, [0.8, 0.34, 0.3], [0.5, 0.62, -5.15])
+  b.cushion(m.sofa, [0.95, 0.4, 4.3], [0.475, 0.22, -3.15], 0.055)
+  b.cushion(m.sofa, [0.72, 0.12, 4.12], [0.6, 0.46, -3.15], 0.055)
+  b.cushion(m.sofa, [0.22, 0.6, 4.3], [0.11, 0.78, -3.15], 0.055)
+  b.cushion(m.sofa, [0.8, 0.34, 0.3], [0.5, 0.62, -1.15], 0.055)
+  b.cushion(m.sofa, [0.8, 0.34, 0.3], [0.5, 0.62, -5.15], 0.055)
   for (const [z, mat, ry] of [
     [-1.75, m.burgundy, 0.15],
     [-2.35, m.cushionBlack, -0.1],
     [-3.05, m.burgundy, 0.2],
     [-4.25, m.cushionBlack, -0.15],
     [-4.8, m.burgundy, 0.1],
-  ] as const) b.box(mat, [0.16, 0.36, 0.42], [0.3, 0.74, z], [0, ry, 0])
+  ] as const) b.cushion(mat, [0.16, 0.36, 0.42], [0.3, 0.74, z], 0.07, [0, ry, 0.12])
 
   // armchair under the window
-  b.box(m.sofa, [0.9, 0.4, 0.84], [1.3, 0.22, -5.95])
-  b.box(m.sofa, [0.7, 0.12, 0.7], [1.3, 0.46, -5.88])
-  b.box(m.sofa, [0.9, 0.55, 0.18], [1.3, 0.78, -6.28])
-  b.box(m.sofa, [0.14, 0.3, 0.7], [0.88, 0.58, -5.9])
-  b.box(m.sofa, [0.14, 0.3, 0.7], [1.72, 0.58, -5.9])
-  b.box(m.cream, [0.38, 0.3, 0.1], [1.1, 0.75, -6.15], [0, 0.2, -0.2])
-  b.box(m.burgundy, [0.3, 0.3, 0.1], [1.5, 0.74, -6.15], [0, -0.2, 0.15])
+  b.cushion(m.sofa, [0.9, 0.4, 0.84], [1.3, 0.22, -5.95], 0.055)
+  b.cushion(m.sofa, [0.7, 0.12, 0.7], [1.3, 0.46, -5.88], 0.055)
+  b.cushion(m.sofa, [0.9, 0.55, 0.18], [1.3, 0.78, -6.28], 0.055)
+  b.cushion(m.sofa, [0.14, 0.3, 0.7], [0.88, 0.58, -5.9], 0.055)
+  b.cushion(m.sofa, [0.14, 0.3, 0.7], [1.72, 0.58, -5.9], 0.055)
+  b.cushion(m.cream, [0.38, 0.3, 0.1], [1.1, 0.75, -6.15], 0.045, [0, 0.2, -0.2])
+  b.cushion(m.burgundy, [0.3, 0.3, 0.1], [1.5, 0.74, -6.15], 0.05, [0, -0.2, 0.15])
 
   // artificial olive plant
   b.cyl(m.cream, 0.17, 0.14, 0.35, [0.28, 0.175, -6.12], 14)
   b.cyl(m.trunk, 0.02, 0.025, 0.9, [0.28, 0.75, -6.12], 6)
-  for (const [dx, dy, dz, r] of [[0, 1.25, 0, 0.22], [-0.12, 1.02, 0.06, 0.17], [0.13, 1.08, -0.05, 0.17], [0, 0.88, 0.1, 0.14]] as const) {
-    b.sphere(m.foliage, r, [0.28 + dx, dy, -6.12 + dz], 10)
-  }
+  foliage(b, m.plants, 0.28, 1.12, -6.12, [0.24, 0.34, 0.22], 60, 0.2)
 
   // glass coffee table on black legs with a couple of books
   b.box(m.glassDark, [0.9, 0.03, 0.6], [1.65, 0.42, -3.5])
@@ -235,8 +235,8 @@ function diningArea(b: Batch, m: Mats): void {
   b.box(m.marbleWhite, [1.6, 0.05, 0.86], [3.7, 0.74, -8.45])
   for (const x of [3.05, 4.35]) b.box(m.whiteGloss, [0.08, 0.72, 0.7], [x, 0.36, -8.45])
   for (const x of [3.1, 3.7, 4.3]) {
-    b.box(m.chair, [0.42, 0.06, 0.42], [x, 0.46, -7.62])
-    b.box(m.chair, [0.42, 0.44, 0.05], [x, 0.72, -7.42])
+    b.cushion(m.chair, [0.42, 0.06, 0.42], [x, 0.46, -7.62], 0.024)
+    b.cushion(m.chair, [0.42, 0.44, 0.05], [x, 0.72, -7.42], 0.024)
     for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]] as const) b.cyl(m.black, 0.014, 0.014, 0.44, [x + dx, 0.22, -7.62 + dz], 6)
   }
   // three white cups with a gold band on saucers, salt and oil bottles, a pink cloth
@@ -257,16 +257,16 @@ function diningArea(b: Batch, m: Mats): void {
 
 function bedroom(b: Batch, m: Mats): void {
   // queen bed, headboard against the curtained east wall
-  b.box(m.sheet, [1.88, 0.28, 1.64], [5.99, 0.14, -4.2])
-  b.box(m.sheet, [1.86, 0.2, 1.6], [5.98, 0.38, -4.2])
-  b.box(m.comforter, [1.45, 0.07, 1.66], [5.75, 0.51, -4.2])
-  b.box(m.comforter, [1.45, 0.24, 0.04], [5.75, 0.39, -4.2 - 0.83])
-  b.box(m.comforter, [1.45, 0.24, 0.04], [5.75, 0.39, -4.2 + 0.83])
-  b.box(m.comforter, [0.04, 0.24, 1.66], [5.04, 0.39, -4.2])
-  b.box(m.camel, [0.12, 1.2, 1.75], [6.94, 0.72, -4.2])
-  for (const dz of [-0.57, 0, 0.57]) b.box(m.camelDark, [0.03, 1.02, 0.5], [6.865, 0.74, -4.2 + dz])
-  b.box(m.pillowPurple, [0.3, 0.13, 0.52], [6.62, 0.6, -4.7], [0, 0.08, 0])
-  b.box(m.pillowGrey, [0.3, 0.13, 0.5], [6.62, 0.6, -3.7], [0, -0.06, 0])
+  b.cushion(m.sheet, [1.88, 0.28, 1.64], [5.99, 0.14, -4.2], 0.04)
+  b.cushion(m.sheet, [1.86, 0.2, 1.6], [5.98, 0.38, -4.2], 0.04)
+  b.cushion(m.comforter, [1.45, 0.07, 1.66], [5.75, 0.51, -4.2], 0.03)
+  b.cushion(m.comforter, [1.45, 0.24, 0.04], [5.75, 0.39, -4.2 - 0.83], 0.03)
+  b.cushion(m.comforter, [1.45, 0.24, 0.04], [5.75, 0.39, -4.2 + 0.83], 0.03)
+  b.cushion(m.comforter, [0.04, 0.24, 1.66], [5.04, 0.39, -4.2], 0.03)
+  b.cushion(m.camel, [0.12, 1.2, 1.75], [6.94, 0.72, -4.2], 0.045)
+  for (const dz of [-0.57, 0, 0.57]) b.cushion(m.camelDark, [0.03, 1.02, 0.5], [6.865, 0.74, -4.2 + dz], 0.014)
+  b.cushion(m.pillowPurple, [0.3, 0.13, 0.52], [6.62, 0.6, -4.7], 0.06, [0, 0.08, 0])
+  b.cushion(m.pillowGrey, [0.3, 0.13, 0.5], [6.62, 0.6, -3.7], 0.06, [0, -0.06, 0])
   // teddy bear
   b.sphere(m.teddy, 0.12, [6.45, 0.66, -3.35], 10)
   b.sphere(m.teddy, 0.085, [6.45, 0.82, -3.35], 10)
@@ -397,6 +397,8 @@ function disposeAll(root: Group): void {
     const std = mat as MeshStandardMaterial
     if (std.map) texs.add(std.map)
     if (std.emissiveMap) texs.add(std.emissiveMap)
+    if (std.normalMap) texs.add(std.normalMap)
+    if (std.roughnessMap) texs.add(std.roughnessMap)
     mat.dispose()
   }
   for (const t of texs) t.dispose()

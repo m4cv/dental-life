@@ -12,7 +12,7 @@ small, typed interfaces. Folders marked *(empty)* hold only a `.gitkeep` until t
 | `state/` | Zustand stores. `useAppStore` = which screen is showing + FPS; `useControlStore` = Run toggle; `usePlayerStore` = throttled position / speed read-out; `useRoutineStore` = the morning routine, the clock (which runs with the distance since Stage 7) and the toast; `useRouteStore` = the arrival time and the time she went in; `useAcademicStore` = the chosen day, the attendance record and the lecture in progress; `usePromptStore` = what the Interact button offers and the action progress | Stage 1 (grows each stage) |
 | `world/` | Scene composition. `PlayerRig` (the player, her controller, the follow camera and the interaction loop, configured per scene), `NeighbourhoodScene` (Stage 5, the default: home + yard + lanes + Ninety Street as one world), `HomeScene` (Stage 4, the home alone, `?scene=home`), `homeShared.tsx` (what both share: door colliders, the routine interaction, door animation, the three warm lights), `PlayableScene` (the Stage 3 courtyard, `?scene=courtyard`), `courtyardLayout.ts`, `CourtyardBackdrop`, `CharacterShowcase` (Stage 2 preview scene), `TestScene` (Stage 1 scene, kept) | Stages 1–5 |
 | `ui/` | React overlay UI: screens (`MainMenu`, `GameScreen`, …) and components | Stage 1 → ongoing |
-| `character/` + `character/animations/` | Player model (`PlayerCharacter`), shapes (`charShapes.ts`), materials/geometry (`assets.ts`), locomotion maths (`animations/pose.ts`) | Stage 2 |
+| `character/` + `character/animations/` | Player model (`PlayerCharacter`, `model.ts`; the file is `public/assets/character/player.glb`), locomotion maths (`animations/pose.ts`) | Stage 2 |
 | `camera/` | `followCamera.ts`: orbit rig (yaw / pitch / distance) and the spring-arm that pulls the camera in front of walls | Stage 3 |
 | `controls/` | `movement.ts` (pure walking + collision maths), `spatial.ts` (pure: a coarse grid over the colliders so a big world tests only the few near her), `layout.ts` (pure screen-size maths: control sizes, "needs rotating"), `input.ts` (mutable input state), `interaction.ts` (pure: walk to a spot, face it, act), `TouchControls.tsx` (joystick, look drag, pinch, Run / Recentre / Interact buttons, keyboard) | Stages 3, 4 |
 | `home/` | `homeLayout.ts` (pure: rooms, walls with openings, furniture footprints, spots, colliders), `routine.ts` (pure: steps, clock, what the button offers), `spawn.ts` (`?at=`), `sceneBuilder.ts` (merges shapes per material), `homeTextures.ts` (canvas textures), `buildHome.ts` (the 3D home) | Stage 4 |
@@ -64,22 +64,7 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 
 ## Character (Stage 2)
 
-* **No model file.** The player is built from primitives and procedural meshes, and posed every
-  frame from code, so nothing is downloaded and the look is tunable. Heights are metres, +z forward,
-  +x the character's left. Standing ankle height = hip − thigh − shin (`RIG` in `animations/pose.ts`).
-* `animations/pose.ts` — pure maths (no three.js): `solvePose(pose, speed, phase, time)` blends idle →
-  walk → run from a speed in m/s, solves foot contact so feet never sink below the ground, and adds
-  blinking and breathing. `advancePhase` advances the gait cycle.
-* `charShapes.ts` — pure shape data (coat rings, hijab shell/drape, decals, strap). `assets.ts` turns
-  it into three.js geometry/materials once and shares them. `PlayerCharacter.tsx` assembles the rig.
-* **Face:** the eyes are 3D (eyeball, textured iris cap, glints, a morph-driven eyelid that rests over the
-  top of the iris and closes on blink, tapered eyeliner). Blush, eyeshadow, brows and lips are painted on a thin
-  skin-shaped sheet (`facePatchMesh` + `faceTexture` in `assets.ts`). Eye and face proportions are in `charShapes.ts` (`EYE`, `FACE_PATCH`).
-* The controller drives it with `<PlayerCharacter speed={…} position={…} rotationY={…} />`; `speed` may be a number or a `{ current }` ref so the rig can update it every frame without re-rendering.
-* `npm test` runs `scripts/test-pose.mjs`, `scripts/test-shapes.mjs` and `scripts/test-controls.mjs` on plain Node.
-* The coat is two pieces (torso and a hem that swings with the hips). Each continues a few centimetres past their seam, a little smaller (`tuckCoatMesh`), so the hem can tilt while running without showing a hole.
-* Colours come from the reference photos; **trousers and shoes are not visible in them** and are a
-  neutral choice.
+* **Since v0.10.1 she is a skinned model file** (the primitives of Stage 2 are gone): see "Graphics (v0.10.1)" below. The pose solver is unchanged.
 
 ## Controls (Stage 3)
 
@@ -171,6 +156,17 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **Testing.** `scripts/test-clinic.mjs` (plain Node, 46 checks): the room and its door, the units and counters (no overlaps, aisles of at least 1 m), the three spots, every free cell of the clinic reachable from the door and the rest of the wing unreachable, the getting-ready rules, what the stool offers across the week, a whole Tuesday session, and a pilot that follows `guideToClinic` with the real movement and interaction code from 13 places (the street, the lobby, the corridor, the office, a hall, the courtyard and all over the clinic) to each of the four spots. `scripts/smoke-clinic.mjs` is the short browser check (card, door, getting ready, a Tuesday session, Thursday's second session, a Monday), started by putting `[clinic]` in a commit message on a branch.
 * **Estimated, not measured.** No photographs or plan of the real clinic: its size, the door, the units, the counters and the order of the three steps are estimates (the order can be changed in `PREP_STEPS`).
 * **Limits.** No patients or cases (Stage 11); the lab sessions are still not playable; the mask and gloves are shown only on the card, not on the character; the sitting pose at the dental stool and the frame rate have not been seen on a real phone; the day does not advance.
+
+## Graphics (v0.10.1)
+
+* **What changed, what did not.** Only the look. Layout data, colliders, timetable, rules, controls and the pose solver are the same; two hand-to-face gestures were re-aimed for real arm lengths.
+* **People (`tools/people/`, Python + Blender as a module).** `build_player.py` takes MakeHuman's CC0 body (`mh.py`), shapes it (`recipes.py`), bakes a relaxed rest pose (`posing.py`), tailors coat, trousers, shoes and headscarf on it (`garments.py`, `cloth.py`), paints face and hands from the 3D position of every texel (`skin_paint.py`), bakes ambient occlusion into vertex colours and writes `player.glb` (`glb.py`): 37 joints, about 57,000 triangles, morphs `blink`, `smile`, `sit` (the coat laid over the thighs), hidden `mask` and `gloves`. `build_people.py` makes `people.glb`: one static mesh per look and pose of `UNI_PEOPLE`, plus `driver`. To rebuild: clone makehuman and mpfb2, set `MH_DATA` and `MPFB_TEX`, `pip install bpy numpy scipy pillow`, run both scripts. `view.py` renders a model to check it by eye.
+* **Using them.** Every joint's rest rotation is zero, so `PlayerCharacter.tsx` writes the solver's angles straight onto the joints, adds fingers, palms, shoulders and glances per gesture (`HANDS`), and shows the mask and gloves from `useClinicStore`. `npcs/CampusPeople.tsx` places the people and hides those farther than 48 m. `world/CarDriver.tsx` seats her in the car. All load in the background; the world shows first.
+* **Light (`environment/SkyLight.tsx`, `skyTexture.ts`).** A sky panorama drawn in code is the background; a paler version of it, filtered by three.js, lights everything from all sides (weaker under a roof). In the university the sun is off: panels, sky light and the travelling light do the work.
+* **Surfaces (`environment/surface.ts`).** `surfaced(texture)` derives a normal map and a roughness map from a drawn texture (glass-coloured parts shine). `uneven(material)` adds faint world-space variation and darkens the foot of walls; `Batch.build` applies it to everything. `contactMaterial` is the soft patch under furniture and people. Canvas textures are drawn at up to four times their nominal size.
+* **Shapes.** `Batch.box` rounds the edges of furniture-sized boxes, `Batch.cushion` makes upholstery. `environment/plants.ts` grows palms, bushes and hedges from leaf cards. The car's body is a lofted shell with fitted glass.
+* **Speed.** Fewer draw calls than before (merged people were many boxes), but two to four times the triangles (200,000 to 350,000 a frame). `GameCanvas` lowers the resolution step by step if a phone stays under 27 frames a second. Not measured on a real phone.
+* **Tests.** `scripts/test-models.mjs` checks joints, weights, morphs, sizes and that every person has a model. `scripts/look.mjs` takes pictures of chosen places. `?preview=1&gesture=sit` holds a pose in the inspector.
 
 ## Checks on every push (since Stage 8)
 

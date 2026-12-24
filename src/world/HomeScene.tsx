@@ -1,11 +1,14 @@
 import { useEffect, useMemo } from 'react'
-import { PALETTE } from '@/config/palette'
+import { SkyLight } from '@/environment/SkyLight'
 import { buildHome } from '@/home/buildHome'
 import { CEILING_Y, HOME_BOUNDS } from '@/home/homeLayout'
 import { spawnFromQuery } from '@/home/spawn'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import { CAMERA_OPEN, CAMERA_SHUT, COLLIDERS_OPEN, COLLIDERS_SHUT, HomeLights, INTERACTION, useHomeAnimation } from './homeShared'
 import { PlayerRig, type RigConfig } from './PlayerRig'
+
+/** Where the sun stands (the bright side of the sky). */
+const SUN_DIR = [7, 9, 9] as const
 
 /**
  * Stage 4: the home alone, as a walkable interior with a morning routine. Since Stage 5 the default
@@ -42,10 +45,8 @@ export function HomeScene() {
 
   return (
     <>
-      <color attach="background" args={[PALETTE.sky]} />
-      <fog attach="fog" args={[PALETTE.haze, 25, 90]} />
-      <hemisphereLight args={['#f3efe6', '#b9a98c', 0.75]} />
-      <ambientLight intensity={0.28} color="#fff3df" />
+      <SkyLight sun={SUN_DIR} fog={[25, 90]} inside={() => true} />
+      <hemisphereLight args={['#f3efe6', '#b9a98c', 0.35]} />
       <HomeLights />
       <primitive object={home.group} />
       <PlayerRig config={rig} />

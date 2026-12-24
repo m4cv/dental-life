@@ -1,13 +1,18 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { PlayerCharacter } from '@/character/PlayerCharacter'
-import { RUN_SPEED, WALK_SPEED } from '@/character/animations/pose'
+import { GESTURES, RUN_SPEED, WALK_SPEED, type Gesture } from '@/character/animations/pose'
 import { DEFAULT_QUALITY, GRAPHICS_PROFILES } from '@/config/graphics'
 import { PALETTE } from '@/config/palette'
+import { SkyLight } from '@/environment/SkyLight'
 import { usePreviewStore, type PreviewAnim, type PreviewView } from '@/state/usePreviewStore'
 import { CourtyardBackdrop } from './TestScene'
 
 const ANIM_SPEED: Record<PreviewAnim, number> = { idle: 0, walk: WALK_SPEED, run: RUN_SPEED }
+
+/** ?preview=1&gesture=sit (or brush, mask, …) holds one of the hands-busy poses, to look at it. */
+const wantedGesture = new URLSearchParams(window.location.search).get('gesture')
+const GESTURE = { current: wantedGesture && wantedGesture in GESTURES ? (wantedGesture as Gesture) : null }
 
 /** The courtyard paving is 4 cm thick, so the character stands on top of it. */
 const GROUND_Y = 0.04
@@ -24,7 +29,7 @@ const SHOTS: Record<Exclude<PreviewView, 'orbit'>, Shot> = {
   front: { azimuth: 0, radius: 2.7, height: 1.05, lookY: 0.68 },
   side: { azimuth: Math.PI / 2, radius: 2.7, height: 1.05, lookY: 0.68 },
   back: { azimuth: Math.PI, radius: 2.7, height: 1.05, lookY: 0.68 },
-  face: { azimuth: 0.3, radius: 0.9, height: 1.58, lookY: 1.54 },
+  face: { azimuth: 0.3, radius: 0.95, height: 1.52, lookY: 1.47 },
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -57,6 +62,9 @@ function ShowcaseCamera() {
   return null
 }
 
+/** Where the sun stands (the bright side of the sky). */
+const SUN_DIR = [7, 9, 9] as const
+
 /**
  * Stage 2 scene: the main character standing in the courtyard test set, with lighting and
  * shadows tuned for a person-sized subject. Idle / walk / run play in place.
@@ -67,10 +75,9 @@ export function CharacterShowcase() {
 
   return (
     <>
-      <color attach="background" args={[PALETTE.sky]} />
-      <fog attach="fog" args={[PALETTE.haze, 30, 120]} />
+      <SkyLight sun={SUN_DIR} fog={[30, 120]} />
 
-      <hemisphereLight args={[PALETTE.skyLight, PALETTE.sand, 1.05]} />
+      <hemisphereLight args={[PALETTE.skyLight, PALETTE.sand, 0.35]} />
       <directionalLight
         position={[3.5, 6, 4.5]}
         intensity={2.5}
@@ -88,7 +95,7 @@ export function CharacterShowcase() {
       />
 
       <CourtyardBackdrop />
-      <PlayerCharacter speed={ANIM_SPEED[anim]} position={[0, GROUND_Y, 0]} />
+      <PlayerCharacter speed={ANIM_SPEED[anim]} position={[0, GROUND_Y, 0]} gesture={GESTURE} />
       <ShowcaseCamera />
     </>
   )

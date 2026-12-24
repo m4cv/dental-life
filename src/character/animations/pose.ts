@@ -123,13 +123,13 @@ interface GestureShape {
 
 export const GESTURES: Record<Gesture, GestureShape> = {
   // brushing teeth: right hand at the mouth, quick small strokes
-  brush: { r: [1.15, 1.95, 0.12], l: [0.35, 0.7, 0.1], torso: 0.1, head: 0.12, wobble: 0.14, hz: 3.2 },
+  brush: { r: [0.85, 2.1, 0.2], l: [0.35, 0.7, 0.1], torso: 0.1, head: 0.12, wobble: 0.14, hz: 3.2 },
   // checking the look in the mirror: right hand lifted to the hijab, slow
-  mirror: { r: [1.25, 1.7, 0.2], l: [0.15, 0.3, 0.06], torso: 0.02, head: 0.02, wobble: 0.06, hz: 0.5 },
+  mirror: { r: [1.2, 2.0, 0.3], l: [0.15, 0.3, 0.06], torso: 0.02, head: 0.02, wobble: 0.06, hz: 0.5 },
   // putting on / straightening the coat: both hands in front of the chest
   dress: { r: [0.85, 1.35, 0.25], l: [0.85, 1.35, 0.25], torso: 0.04, head: 0.08, wobble: 0.1, hz: 1.1 },
   // eating: right hand to the mouth, a slow bite rhythm, left hand holding the cup
-  eat: { r: [1.0, 1.85, 0.1], l: [0.5, 1.0, 0.1], torso: 0.1, head: 0.1, wobble: 0.3, hz: 0.8 },
+  eat: { r: [0.8, 2.0, 0.18], l: [0.5, 1.0, 0.1], torso: 0.1, head: 0.1, wobble: 0.3, hz: 0.8 },
   // packing the bag: leaning toward the table, both hands forward and low
   pack: { r: [0.8, 0.45, 0.1], l: [0.8, 0.45, 0.1], torso: 0.3, head: 0.18, wobble: 0.12, hz: 1.4 },
   // opening a door: one arm forward
@@ -137,7 +137,7 @@ export const GESTURES: Record<Gesture, GestureShape> = {
   // washing hands at the sink (Stage 10): both forearms forward over the basin, the hands rubbing together
   wash: { r: [0.75, 1.15, 0.12], l: [0.75, 1.15, 0.12], torso: 0.14, head: 0.2, wobble: 0.3, hz: 2.4 },
   // putting on a mask: both hands raised to the face, at the ears
-  mask: { r: [1.35, 1.9, 0.35], l: [1.35, 1.9, 0.35], torso: 0.02, head: 0.04, wobble: 0.06, hz: 0.9 },
+  mask: { r: [0.95, 2.05, 0.12], l: [0.95, 2.05, 0.12], torso: 0.02, head: 0.04, wobble: 0.06, hz: 0.9 },
   // putting on gloves: both hands held out in front, the fingers working
   gloves: { r: [0.85, 1.05, 0.15], l: [0.85, 1.05, 0.15], torso: 0.06, head: 0.14, wobble: 0.2, hz: 1.8 },
   // sitting at a lecture desk (Stage 9): both forearms resting forward on the desk, the right hand writing a little

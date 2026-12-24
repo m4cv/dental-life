@@ -2,7 +2,7 @@
 export const GAME = {
   title: 'Dental Life',
   tagline: 'Step into the life of a fourth-year dental student.',
-  version: '0.10.0',
+  version: '0.10.1',
   stage: 10,
   stageName: 'Dental Clinic',
 } as const
