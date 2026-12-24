@@ -79,6 +79,7 @@ class PersonKit:
         cd = decimate(*coat, 0.13)
         self.add('coat', cd, coat_weights(h, W, *cd, ix, min(hem, 0.62)))
         tw_ = trousers(h, top_y=0.80, bottom=0.075, n=16)
+        tuck_under(tw_, h, max(hem, 0.5))
         legs = [ix(b + s) for b in ('thigh', 'shin') for s in 'LR'] + [ix('hips')]
         w = cloth_weights(h, W, *tw_, 3, legs)
         for s in 'LR':

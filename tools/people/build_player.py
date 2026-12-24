@@ -117,12 +117,12 @@ def coat_weights(h, W, v, f, ix, hem):
     nb = neighbours(len(v), f)
     for _ in range(3):
         w = np.array([0.5 * w[i] + 0.5 * w[nb[i]].mean(0) for i in range(len(v))])
-    t = smooth(0.93, hem + 0.06, v[:, 1])
+    t = smooth(0.90, max(hem, 0.50) + 0.14, v[:, 1])
     arm = m[:, 0]
     t = t * (arm < 0.3)
     L = smooth(-0.07, 0.07, v[:, 0])
     s = np.zeros_like(w)
-    leg = 0.80 * t
+    leg = 0.93 * t
     s[:, ix('thighL')], s[:, ix('thighR')], s[:, ix('hips')] = leg * L, leg * (1 - L), 1 - leg
     k = (smooth(0.96, 0.88, v[:, 1]) * (arm < 0.3))[:, None]
     return w * (1 - k) + s * k
@@ -170,6 +170,22 @@ def sit_delta(M, v, f, tv, tf, coat):
         q = p + d
         q[front] = push_out(q[front], tv, tf, gap * 0.7)
     return np.einsum('nij,nj->ni', np.linalg.inv(M[:, :3, :3]), q - p)
+
+
+def tuck_under(trou, h, hem, by=0.018):
+    """the part of the trousers nobody sees, under the coat, is made slimmer so that it never shows through"""
+    v = trou[0]
+    for s, k in (('L', 1), ('R', -1)):
+        m = v[:, 0] * k > 0
+        hp, kn = h.head(f'upperleg01.{s}'), h.head(f'lowerleg01.{s}')
+        t = (v[m, 1] - kn[1]) / (hp[1] - kn[1])
+        c = np.stack([kn[0] + (hp[0] - kn[0]) * t, kn[2] + (hp[2] - kn[2]) * t], 1)
+        d = v[m][:, [0, 2]] - c
+        r = np.linalg.norm(d, axis=1, keepdims=True)
+        a = (by * smooth(hem + 0.03, hem + 0.12, v[m, 1]))[:, None]
+        q = v[m]
+        q[:, [0, 2]] = c + d * np.maximum(r - a, 0.03) / np.maximum(r, 1e-6)
+        v[m] = q
 
 
 def top4(w):
@@ -285,15 +301,16 @@ if __name__ == '__main__':
     new_scene()
     coat = top(h, hem=HEM)
     hj = hijab(h, coat, e)
-    ct = bvh(*coat)
+    coat_d = decimate(*coat, 0.46)
+    ct = bvh(*coat_d)  # what is sewn on follows the final, lighter surface
     # ---- small sewn parts, all on the front of the coat
     parts = []
     WHITE, EDGE = '#f1f2f5', '#e4e6ec'
-    parts.append((patch(ct, -0.017, 0.017, HEM + 0.014, 1.20, 0.0022, 3, 46), WHITE))
+    parts.append((patch(ct, -0.017, 0.017, HEM + 0.014, 1.20, 0.0036, 3, 46), WHITE))
     for x in (0.115, -0.115):
         a, b = sorted((x - 0.058, x + 0.058))
-        parts.append((patch(ct, a, b, 0.72, 0.86, 0.0026, 9, 9, 0.012), WHITE))
-        parts.append((patch(ct, a, b, 0.842, 0.862, 0.0044, 9, 2), WHITE))
+        parts.append((patch(ct, a, b, 0.72, 0.86, 0.0038, 9, 9, 0.012), WHITE))
+        parts.append((patch(ct, a, b, 0.842, 0.862, 0.0058, 9, 2), WHITE))
     for y in (1.15, 1.03, 0.91, 0.79, 0.67):
         parts.append((disc(bvh(*parts[0][0]), 0, y, 0.0088, 0.0032), '#efe9dc'))
     st = strap(ct, [0.105, 1.345, 0], [-0.185, 0.87, 0.02])
@@ -344,10 +361,18 @@ if __name__ == '__main__':
     pv, pf = pillow((0.010, 0.010, 0.008), 0.9, 4)
     flower.append(((q + n * 0.008 + pv[:, :1] * fu + pv[:, 1:2] * fw + pv[:, 2:] * n, pf), '#8f2348'))
 
+    # the coat gives way under the scarf, so a raised shoulder does not push through it
+    from mathutils import Vector as Vec
+    st_, nn_ = bvh(hj[0], hj[1]), normals(*coat_d)
+    hemline = cKDTree(hj[0][[i for l in boundary_loops(hj[1]) for i in l]])
+    hem_d = hemline.query(coat_d[0])[0]
+    for i, (p_, n_) in enumerate(zip(coat_d[0].copy(), nn_)):
+        if p_[1] > 1.12 and st_.ray_cast(Vec(p_), Vec(n_), 0.06)[0] is not None:
+            coat_d[0][i] = p_ - n_ * 0.012 * smooth(0.012, 0.05, hem_d[i])
     # ---- decimate the big pieces
-    coat_d = decimate(*coat, 0.46)
     hij_d = decimate(hj[0], hj[1], 0.50)
     trou = trousers(h, top_y=0.80)
+    tuck_under(trou, h, HEM)
     s1, s2 = shoes(h)
     pickle.dump(dict(coat=coat), open('/tmp/look/coat.pkl', 'wb'))
 

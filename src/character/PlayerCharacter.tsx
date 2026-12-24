@@ -7,7 +7,7 @@ import { advancePhase, applyGesture, createPose, solvePose, type Gesture, type P
 import { FINGERS, SIDES, createCharacterModel, usePlayerGltf, type CharacterModel } from './model'
 
 /** The soft dark patch under her feet: she stands on the floor also where no sun reaches. */
-const CONTACT = contactMaterial(0.42)
+const CONTACT = contactMaterial(0.3)
 const PATCH = new PlaneGeometry(0.72, 0.72)
 
 type V3 = [number, number, number]
