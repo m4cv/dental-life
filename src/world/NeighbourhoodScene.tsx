@@ -184,7 +184,12 @@ export function NeighbourhoodScene() {
       groundAt: floorHeightAt,
       onFrame: (x, z) => {
         // the light inside the university travels with her and fades away outdoors
-        roof.current = insideHome(x, z) || insideBuilding(x, z)
+        const home_ = insideHome(x, z)
+        roof.current = home_ || insideBuilding(x, z)
+        // behind curtains and a shut door nothing of the town can be seen, and beyond the haze nothing of the neighbourhood: neither is drawn
+        const shut = home_ && !useRoutineStore.getState().routine.doorOpen
+        street.group.visible = !shut && z > -275
+        route.group.visible = !shut
         const light = campusLight.current
         if (!light) return
         light.position.set(x, floorHeightAt(x, z) + 3.1, z)
@@ -208,7 +213,7 @@ export function NeighbourhoodScene() {
         model: car,
       },
     }),
-    [spawn, car, carStart, saved],
+    [spawn, car, carStart, saved, street, route],
   )
 
   useHomeAnimation(home)

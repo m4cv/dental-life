@@ -72,7 +72,7 @@ export function GameCanvas({ children }: { children: ReactNode }) {
       <Canvas
         dpr={[1, profile.maxDpr]}
         shadows={profile.shadows}
-        camera={{ position: [0, 12, 34], fov: 50, near: 0.1, far: 400 }}
+        camera={{ position: [0, 12, 34], fov: 50, near: 0.1, far: 230 }}
         gl={{
           antialias: profile.antialias,
           alpha: false,

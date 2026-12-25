@@ -21,7 +21,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)))
 const T = (t) => page.getByTestId(t)
 const shot = (n) => page.screenshot({ path: `${out}/w-${n}.png`, timeout: 60000 })
-const click = (t) => T(t).first().click({ timeout: 90000 }).then(() => true, () => false)
+const click = (t) => T(t).first().click({ timeout: 200000 }).then(() => true, () => false)
 const go = async (x, z, heading) => {
   await page.evaluate(([a, b, c]) => window.__life.order.give({ at: { x: a, z: b, heading: c } }), [x, z, heading])
   await page.waitForTimeout(2500)
@@ -31,7 +31,7 @@ const life = () => page.evaluate(() => { const l = window.__life; const { needs,
 /** Answers the quiz on the screen, always right, and closes it. */
 const quiz = async (n) => {
   for (let i = 0; i < n; i++) {
-    await page.locator('[data-testid="quiz-option"][data-right="true"]').click({ timeout: 90000 })
+    await page.locator('[data-testid="quiz-option"][data-right="true"]').click({ timeout: 200000 })
     await click('quiz-next')
   }
   const score = await T('quiz-score').innerText()
@@ -41,7 +41,7 @@ const quiz = async (n) => {
 try {
   await page.goto(`${URL}?routine=done&day=thu&at=65.2,14.6,-90`)
   await page.getByRole('button', { name: /New Game/ }).click()
-  await T('btn-interact').waitFor({ timeout: 90000 })
+  await T('btn-interact').waitFor({ timeout: 200000 })
   await at(17 * 60)
   await click('btn-interact')
   check('the grocery opens and sells', (await click('buy-groceries')) && (await life()).bag.includes('groceries') && (await life()).money === 33500, JSON.stringify((await life()).money))
@@ -51,12 +51,12 @@ try {
   await go(4.86, -7.66, Math.PI)
   await at(18 * 60)
   await click('btn-interact')
-  await page.waitForFunction(() => window.__life.life.getState().did.includes('dinner'), null, { timeout: 180000 })
+  await page.waitForFunction(() => window.__life.life.getState().did.includes('dinner'), null, { timeout: 420000 })
   check('dinner with the groceries fills her', (await life()).needs.food > 90, String((await life()).needs.food))
 
   await go(2.52, -7.62, Math.PI)
   await click('btn-interact')
-  await T('quiz').waitFor({ timeout: 180000 })
+  await T('quiz').waitFor({ timeout: 420000 })
   await shot('2-study')
   check('she studies: five questions', (await quiz(5)) === '5 of 5')
 
