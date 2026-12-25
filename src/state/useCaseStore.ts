@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { play } from '@/audio/sound'
 import { sessionById } from '@/academics/timetable'
 import { caseFor, dataOf, finishWork, progress, report, startCase, type CaseState } from '@/clinic/engine'
 
@@ -47,7 +48,9 @@ export const useCaseStore = create<CaseStore>()((set, get) => ({
     const { now } = get()
     if (!now) return
     const next = move(now)
-    if (next !== now) set({ now: next })
+    if (next === now) return
+    if (next.note && next.note !== now.note) play(next.note.good ? 'good' : 'bad')
+    set({ now: next })
   },
   worked: (quality, slips) => get().play((s) => finishWork(s, quality, slips)),
   watch: () => set({ now: null, watching: true }),

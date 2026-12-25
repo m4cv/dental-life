@@ -460,7 +460,7 @@ const read4 = async () => {
 const fmt4 = (d) => (d ? `x ${d.x} z ${d.z} cam ${d.cam}°` : 'no read-out')
 /** Opens a scene (default: the home alone, ?scene=home) with extra query parameters, starts a game and waits for the read-out. */
 const openHome = async (query = '', scene = 'home') => {
-  const qs = [scene ? `scene=${scene}` : '', query.replace(/^\?/, '')].filter(Boolean).join('&')
+  const qs = ['traffic=off&quiz=off&cases=off', scene ? `scene=${scene}` : '', query.replace(/^\?/, '')].filter(Boolean).join('&')
   await p4.goto(`${URL}${qs ? '?' + qs : ''}`)
   await p4.getByRole('heading', { name: 'Dental Life' }).waitFor()
   await p4.getByRole('button', { name: 'New Game' }).tap()

@@ -37,6 +37,25 @@ export const nextDay = (d: AnyDay): AnyDay => WEEK[(WEEK.findIndex((w) => w.id =
 /** The day after Friday starts a new week. */
 export const nextWeek = (d: AnyDay, week: number): number => (d === 'fri' ? week + 1 : week)
 export const WAKE = 6 * 60 + 30
+/** A semester has four weeks: on the Saturday after them the results come. */
+export const SEMESTER = 4
+export const resultsToday = (day: AnyDay, week: number): boolean => day === 'sat' && week > 1 && (week - 1) % SEMESTER === 0
+
+export interface Results {
+  average: number | null
+  attendance: number
+  best: SubjectId | null
+  passed: boolean
+}
+/** The end of a semester in a few numbers. Passed: an average of 50 and half of the classes. */
+export function resultsOf(lines: readonly GradeLine[]): Results {
+  const marked = lines.filter((l) => l.total !== null)
+  const average = marked.length ? Math.round(marked.reduce((a, l) => a + (l.total as number), 0) / marked.length) : null
+  const all = lines.reduce((a, l) => a + l.attended + l.missed, 0)
+  const attendance = all ? Math.round((100 * lines.reduce((a, l) => a + l.attended, 0)) / all) : 0
+  const best = marked.length ? marked.reduce((a, b) => ((b.total as number) > (a.total as number) ? b : a)).subject : null
+  return { average, attendance, best, passed: average !== null && average >= 50 && attendance >= 50 }
+}
 /** From this time she may go to bed for the night. */
 export const BEDTIME = 18 * 60
 /** Later than this she is too tired to stay up. */

@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { DEFAULT_QUALITY, GRAPHICS_PROFILES } from '@/config/graphics'
+import { usePerf } from '@/state/usePerf'
+import { useSettings } from '@/state/useSettings'
 import { useAppStore } from '@/state/useAppStore'
 
 /** Measures frame rate inside the render loop and publishes it twice a second. */
@@ -47,6 +49,8 @@ function AdaptiveResolution() {
     k.slow = 0
     const next = STEPS.find((s) => s < dpr - 0.01)
     if (next) setDpr(next)
+    // even the coarsest picture is too much: leave out what is nice but not needed
+    else if (useSettings.getState().quality !== 'high') usePerf.setState({ weak: true })
   })
   return null
 }
@@ -56,7 +60,11 @@ function AdaptiveResolution() {
  * Settings come from the graphics profile so mobile performance can be tuned in one file.
  */
 export function GameCanvas({ children }: { children: ReactNode }) {
-  const profile = GRAPHICS_PROFILES[DEFAULT_QUALITY]
+  const [profile] = useState(() => {
+    const { quality } = useSettings.getState()
+    usePerf.setState({ weak: quality === 'low' })
+    return GRAPHICS_PROFILES[quality === 'auto' ? DEFAULT_QUALITY : quality]
+  })
   const [contextLost, setContextLost] = useState(false)
 
   return (

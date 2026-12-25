@@ -10,6 +10,8 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Group, LatheGeometry, Mesh
 import { Batch, disposeGroup, type V3 } from '../home/sceneBuilder.ts'
 import { CAR, type CarState } from './carPhysics.ts'
 
+import { glows } from '../environment/glow.ts'
+
 export interface CarModel {
   group: Group
   /** Moves the car to `car` and animates the wheels, the lean and the lights. `dt` is the frame time. */
@@ -196,7 +198,7 @@ export function buildCar(paintColor: string = CAR_PAINT): CarModel {
   const trim = new MeshStandardMaterial({ color: '#17181b', roughness: 0.7, metalness: 0.1 })
   const silver = new MeshStandardMaterial({ color: '#cfd3d9', roughness: 0.28, metalness: 0.8 })
   const tyre = new MeshStandardMaterial({ color: '#1b1b1e', roughness: 0.9, metalness: 0 })
-  const lamp = new MeshStandardMaterial({ color: '#f1efe6', roughness: 0.25, metalness: 0.1, emissive: '#fff1c4', emissiveIntensity: 0.35 })
+  const lamp = glows(new MeshStandardMaterial({ color: '#f1efe6', roughness: 0.25, metalness: 0.1, emissive: '#fff1c4' }), 0.35, 3.5)
   const tail = new MeshStandardMaterial({ color: '#8c1319', roughness: 0.3, emissive: '#ff2b2b', emissiveIntensity: 0.25 })
   const reverse = new MeshStandardMaterial({ color: '#e9e9e9', roughness: 0.3, emissive: '#ffffff', emissiveIntensity: 0.1 })
   const plate = new MeshStandardMaterial({ color: '#f3f3f0', roughness: 0.5 })

@@ -14,6 +14,7 @@ import { input, readDrive, readStick, resetInput, takeLook } from '@/controls/in
 import { createPlayer, stepPlayer, wrapAngle, type Bounds, type Collider } from '@/controls/movement'
 import type { Spot } from '@/home/homeLayout'
 import { nearestSpot, type Prompt } from '@/home/routine'
+import { useSettings } from '@/state/useSettings'
 import { useControlStore } from '@/state/useControlStore'
 import { useDriveStore } from '@/state/useDriveStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
@@ -269,7 +270,8 @@ export function PlayerRig({ config }: { config: RigConfig }) {
     // ---- camera input: drag / pinch / wheel, and the recenter button ----
     const look = takeLook()
     if (look.dx !== 0 || look.dy !== 0 || look.zoom !== 0) {
-      applyLook(c, look.dx, look.dy, look.zoom)
+      const { look: turn, invert } = useSettings.getState()
+      applyLook(c, look.dx * turn, look.dy * turn * (invert ? -1 : 1), look.zoom)
       if (look.dx !== 0) recenterTo.current = null
       if (look.dx !== 0 || look.dy !== 0) lastDrag.current = clock.current
     }

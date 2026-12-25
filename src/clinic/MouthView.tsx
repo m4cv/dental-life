@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { PerspectiveCamera } from 'three'
+import { tired } from '@/life/life'
+import { useLifeStore } from '@/state/useLifeStore'
 import { useCaseStore } from '@/state/useCaseStore'
 import { dataOf, holdQuality, lookAt, stepOf, tooShort, type Phase } from './engine'
 import { createMouth } from './mouth'
 import type { Site } from './types'
-import { finger, remark, useWorkStore } from './work'
+import { play } from '@/audio/sound'
+import { finger, remark, toolNoise, useWorkStore } from './work'
 
 /** The parts of a case that show the mouth from close up; the rest is played at the chair. */
 export const CLOSE_UP: readonly Phase[] = ['exam', 'diagnosis', 'question', 'pick', 'work']
@@ -43,7 +46,10 @@ function Mouth() {
     const c = dataOf(now)
     return createMouth({ tooth: c.tooth, missing: c.missing ?? [], box: c.box ?? 'occlusal', look: lookAt(now), environment: world.environment })
   }, [world])
-  useEffect(() => () => mouth?.dispose(), [mouth])
+  useEffect(() => () => {
+    toolNoise.id = null
+    mouth?.dispose()
+  }, [mouth])
   // for scripts/play-case.mjs: where the open rings are on the picture
   useEffect(() => {
     const w = window as unknown as { __mouth?: () => unknown }
@@ -56,7 +62,7 @@ function Mouth() {
     return () => void delete w.__mouth
   }, [mouth])
 
-  const run = useRef({ key: '', done: new Map<Site, number>(), gauge: 0, was: false, off: 0, pause: 0, slips: 0, last: [0, 0], still: 0, over: 0, t: 0, tick: 0 })
+  const run = useRef({ key: '', done: new Map<Site, number>(), gauge: 0, was: false, off: 0, pause: 0, slips: 0, last: [0, 0], still: 0, over: 0, t: 0, tick: 0, beep: 0 })
 
   useFrame((state, delta) => {
     const now = useCaseStore.getState().now
@@ -81,13 +87,16 @@ function Mouth() {
     const { width, height } = state.size
     mouth.aim(working ? step.handling.sites : [], working ? 0 : 0.23, width / height)
 
+    // too little sleep shows in the hand
+    const life = useLifeStore.getState()
+    const shake = life.on && tired(life.needs) ? 0.022 : 0
     let share = 0
     let busy = false
     if (working && step && r.over === 0) {
       const h = step.handling
       const open = h.sites.filter((s) => (r.done.get(s) ?? 0) < 1)
       if (finger.down) {
-        const { on, far } = mouth.touch(finger.x, finger.y, open)
+        const { on, far } = mouth.touch(finger.x + shake * Math.sin(r.t * 9.7), finger.y + shake * Math.cos(r.t * 7.9), open)
         const moved = Math.hypot(finger.x - r.last[0], finger.y - r.last[1])
         r.still = moved > 0.002 ? 0 : r.still + dt
         r.last = [finger.x, finger.y]
@@ -156,6 +165,15 @@ function Mouth() {
       mouth.setLook(lookAt(now))
     }
     mouth.working(busy)
+    toolNoise.id = working && step ? step.tool : null
+    toolNoise.on = busy
+    if (busy && step?.tool === 'curing') {
+      r.beep -= dt
+      if (r.beep < 0) {
+        r.beep = 0.67
+        play('beep')
+      }
+    }
     mouth.update(dt, r.t)
     gl.render(mouth.scene, mouth.camera)
   }, 1)

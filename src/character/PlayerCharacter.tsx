@@ -44,8 +44,16 @@ const REST_ELBOW = 0.1
 
 const smooth = (now: number, goal: number, rate: number, dt: number) => now + (goal - now) * (1 - Math.exp(-rate * dt))
 
+export interface PoseHands {
+  palm: number
+  curlL: number
+  curlR: number
+  inL: number
+  inR: number
+}
+
 /** Puts a solved pose on the skeleton. Every joint's rest rotation is zero, so its axes are the character's: +x her left, +y up, +z forward. */
-function applyPose(m: CharacterModel, pose: Pose, hands: { palm: number; curlL: number; curlR: number; inL: number; inR: number }, time: number): void {
+export function applyPose(m: CharacterModel, pose: Pose, hands: PoseHands, time: number): void {
   const { bone } = m
   bone('hips').position.set(pose.bodyX, m.hipY + pose.bodyY, 0)
   bone('hips').rotation.set(0, pose.hipsYaw, 0)

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { play } from '@/audio/sound'
 import { attendableOn, isAttendable, sessionById, type SubjectId } from '@/academics/timetable'
 import { lectureState } from '@/academics/attendance'
 import { caseById } from '@/clinic/cases'
@@ -7,14 +8,14 @@ import { useCaseStore } from './useCaseStore'
 import { useClinicStore } from './useClinicStore'
 import { useRouteStore } from './useRouteStore'
 import { useRoutineStore } from './useRoutineStore'
-import { ALLOWANCE, BEDTIME, MORNING, SHOPS, dayBonus, feel, gradeBook, isExamDay, learn, nextDay, nextWeek, pass, tasksOf, toStudy, wake, type Attended, type DayTask, type GradeLine, type Knowledge, type Needs, type QuizMark, type ShopId } from '@/life/life'
+import { ALLOWANCE, BEDTIME, LAST_CALL, MORNING, SHOPS, dayBonus, feel, gradeBook, isExamDay, learn, nextDay, nextWeek, pass, tasksOf, toStudy, wake, type Attended, type DayTask, type GradeLine, type Knowledge, type Needs, type QuizMark, type ShopId } from '@/life/life'
 import type { TalkId } from '@/life/people'
 import { makeQuiz, rightOf, type QuizState } from '@/life/quiz'
 import { carFromQuery } from '@/vehicle/carLayout'
 import { ROUTE_BOUNDS } from '@/streets/routeLayout'
 import { rigOrder } from '@/world/rigOrder'
 
-export type Panel = { kind: 'shop'; shop: ShopId } | { kind: 'talk'; who: TalkId } | { kind: 'quiz' } | { kind: 'night'; from: string; to: string; tasks: DayTask[] } | { kind: 'phone' } | null
+export type Panel = { kind: 'shop'; shop: ShopId } | { kind: 'talk'; who: TalkId } | { kind: 'quiz' } | { kind: 'night'; from: string; to: string; tasks: DayTask[] } | { kind: 'phone' } | { kind: 'certificate' } | null
 
 /** What is kept of daily life (also in a saved game). */
 export interface LifeData {
@@ -90,7 +91,10 @@ export const useLifeStore = create<LifeStore>()((set, get) => ({
   startQuiz: (quiz) => set({ quiz, panel: { kind: 'quiz' }, turn: get().turn + 1 }),
   playQuiz: (move) => {
     const { quiz } = get()
-    if (quiz) set({ quiz: move(quiz) })
+    if (!quiz) return
+    const next = move(quiz)
+    if (next.chosen.length > quiz.chosen.length) play(next.chosen.at(-1) === next.items[next.at].item.a[0] ? 'good' : 'bad')
+    set({ quiz: next })
   },
   endQuiz: () => {
     const { quiz, knowledge, quizzes } = get()
@@ -167,6 +171,8 @@ useRoutineStore.subscribe((s, was) => {
   // breakfast, when that step of the morning is done
   if (s.routine.done.includes('eat') && !was.routine.done.includes('eat')) needs = feel(needs, { food: 45, mood: 4 })
   if (needs !== life.needs) useLifeStore.setState({ needs })
+  // one in the morning: she falls asleep wherever she is and wakes at home
+  if (s.routine.minutes >= LAST_CALL && was.routine.minutes < LAST_CALL && !life.panel) life.sleep()
 })
 
 /** One line per subject, with today's sessions that are over counted in. */

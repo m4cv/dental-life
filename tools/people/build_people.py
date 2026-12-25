@@ -210,6 +210,30 @@ class PersonKit:
             o += len(p)
         return {k: np.concatenate(x) for k, x in out.items()}
 
+    def walker(self, colours, skin):
+        """the same person standing in the rest pose with joints and weights, so the game can make them walk"""
+        out = dict(v=[], n=[], uv=[], c=[], t=[], joints=[], weights=[])
+        av, af, o = [], [], 0
+        for kind, v, f, uv, w, n in self.pieces:
+            if kind in ('iris', 'pupil', 'glint'):
+                continue
+            av.append(v); af += [[i + o for i in q] for q in f]; o += len(v)
+        tree = bvh(np.concatenate(av), af)
+        lo = min(v[:, 1].min() for kind, v, *_ in self.pieces if kind == 'sole')
+        o = 0
+        for kind, v, f, uv, w, n in self.pieces:
+            nn = normals(v, f) if n is None else n / np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+            a = np.ones(len(v)) if kind in ('iris', 'pupil', 'glint') else np.clip(0.5 + 0.56 * ao(v, nn, tree, 22), 0, 1)
+            base = {'face': np.ones(3), 'skin': lin(skin), 'eyewhite': lin('#e9e4df') * 0.85, 'iris': lin('#3b2416'), 'pupil': lin('#0c0807'), 'glint': np.ones(3)}.get(kind)
+            if base is None:
+                base = lin(colours[kind])
+            j, q = top4(w)
+            out['v'].append(v - [0, lo, 0]); out['n'].append(nn)
+            out['uv'].append(np.tile(WHITE_UV, (len(v), 1)) if uv is None else uv)
+            out['c'].append(base * a[:, None]); out['t'].append(tris(f) + o); out['joints'].append(j); out['weights'].append(q)
+            o += len(v)
+        return {k: np.concatenate(x) for k, x in out.items()}, lo
+
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '../../public/assets/npcs/people.glb'
@@ -251,3 +275,18 @@ if __name__ == '__main__':
         G.mesh(name, m, pack=True)
         print(name, len(m['t']))
     G.save(out)
+    # the people who walk: skinned, each with its own skeleton (joint names get the person's prefix)
+    H = Glb()
+    buf = io.BytesIO(); im.save(buf, 'JPEG', quality=86)
+    hm = H.material('walkers', rough=0.8, tex=H.image(buf.getvalue()))
+    for name, kit, col in [
+        ('man', M1, dict(coat='#d9d3c4', legs='#3a3d45', shoe='#3a2a20', sole='#1a1513', hair='#1d1713')),
+        ('student', F3, dict(coat=W_, scarf='#56779f', legs=D_, shoe='#4a5568', sole='#ece7df')),
+        ('abaya', F2, dict(coat='#25262c', scarf='#34343d', legs='#1f1f25', shoe='#222226', sole='#111111')),
+    ]:
+        m, lo = kit.walker(col, SKIN_M if kit is M1 else SKIN_F)
+        m['mat'] = hm
+        skel = H.skeleton([(f'{name}_{n}', p, np.array(w) - [0, lo, 0]) for n, p, w in kit.B])
+        H.mesh(name, m, skel)
+        print('walker', name, len(m['t']))
+    H.save(os.path.join(os.path.dirname(out), 'walkers.glb'))

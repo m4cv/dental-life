@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CircleGeometry, PlaneGeometry, type BufferGeometry, type PointLight } from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import { usePerf } from '@/state/usePerf'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import type { buildHome } from '@/home/buildHome'
 import { CAMERA_ONLY_COLLIDERS, FRONT_DOOR_COLLIDER, HOME_COLLIDERS, SPOTS } from '@/home/homeLayout'
@@ -63,7 +64,8 @@ export function HomeMirrors() {
   useEffect(() => () => mirrors.forEach((r) => { r.geometry.dispose(); r.dispose() }), [mirrors])
   useFrame(() => {
     const { x, z } = usePlayerStore.getState()
-    for (const r of mirrors) r.visible = Math.hypot(r.position.x - x, r.position.z - z) < 2.6
+    const { weak } = usePerf.getState()
+    for (const r of mirrors) r.visible = !weak && Math.hypot(r.position.x - x, r.position.z - z) < 2.6
   })
   return <>{mirrors.map((r) => <primitive key={r.uuid} object={r} />)}</>
 }

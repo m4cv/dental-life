@@ -1,10 +1,12 @@
 import { DEFAULT_QUALITY, GRAPHICS_PROFILES } from '@/config/graphics'
 import { useAppStore } from '@/state/useAppStore'
+import { SHOW_READOUT, useSettings } from '@/state/useSettings'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { useViewport } from '@/ui/useViewport'
 
 /** Small read-out for testing on a real phone: frame rate, pixel ratio and viewport. */
 export function Diagnostics() {
+  const readout = useSettings((s) => s.readout)
   const fps = useAppStore((state) => state.fps)
   const player = usePlayerStore()
   const { w, h } = useViewport()
@@ -13,6 +15,7 @@ export function Diagnostics() {
 
   return (
     <div
+      style={readout || SHOW_READOUT ? undefined : { display: 'none' }}
       className="rounded-xl bg-black/45 px-3 py-2 font-mono text-[11px] leading-4 text-white backdrop-blur"
       data-testid="diagnostics"
     >

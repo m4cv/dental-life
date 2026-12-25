@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { SUBJECT_NAMES, dayById } from '@/academics/timetable'
 import { formatClock } from '@/home/routine'
-import { SHOPS, money, type DayTask, type ShopId } from '@/life/life'
+import { SEMESTER, SHOPS, money, resultsOf, resultsToday, type DayTask, type ShopId } from '@/life/life'
 import { TALKERS, inbox, lineFor, type TalkId } from '@/life/people'
 import { answered, choose, finished, next, rightOf } from '@/life/quiz'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { grades, todayTasks, useLifeStore } from '@/state/useLifeStore'
+import { SettingsPanel } from './SettingsPanel'
 import { MapView } from './MapView'
+import { useCaseStore } from '@/state/useCaseStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
 
 const life = () => useLifeStore.getState()
@@ -156,12 +158,37 @@ function Night({ from, to, tasks }: { from: string; to: string; tasks: DayTask[]
       <ul className="text-sm">
         {tasks.map((t) => <li key={t.id} className={t.done ? 'text-emerald-300' : 'opacity-60'}>{t.done ? '✓' : '○'} {t.text}</li>)}
       </ul>
-      <button type="button" data-testid="wake" disabled={!ready} className="btn-primary !min-h-12 min-w-56 !text-base disabled:opacity-40" onClick={() => life().close()}>Good morning, {name(to)}</button>
+      <button type="button" data-testid="wake" disabled={!ready} className="btn-primary !min-h-12 min-w-56 !text-base disabled:opacity-40" onClick={() => (resultsToday(useAcademicStore.getState().day, life().week) ? life().open({ kind: 'certificate' }) : life().close())}>Good morning, {name(to)}</button>
     </div>
   )
 }
 
-const TABS = ['Today', 'Map', 'Messages', 'Grades'] as const
+/** The end of the semester: her results on one sheet. The game goes on afterwards. */
+function Certificate() {
+  const week = useLifeStore((s) => s.week)
+  const patients = useCaseStore((s) => s.records)
+  const r = resultsOf(grades())
+  const line = (k: string, v: string) => <li className="flex justify-between gap-6 border-b border-amber-900/15 py-1"><span>{k}</span><b>{v}</b></li>
+  const mean = patients.length ? Math.round(patients.reduce((a, b) => a + b.total, 0) / patients.length) : 0
+  return (
+    <div data-testid="certificate" className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/60 p-3">
+      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border-8 border-double border-amber-700/60 bg-[#fdf8ea] px-6 py-4 text-center text-slate-900 shadow-2xl">
+        <p className="text-xs uppercase tracking-[0.25em] text-amber-900">End of semester {(week - 1) / SEMESTER}</p>
+        <p className="mt-1 text-2xl font-extrabold">{r.passed ? 'Passed' : 'Not yet'}</p>
+        <p className="text-sm text-slate-700">{r.passed ? 'Mum cried, Dad called the whole family, and Noor is already planning the beach.' : 'The next semester starts today. Noor says: we do it together.'}</p>
+        <ul className="mx-auto mt-2 max-w-sm text-left text-sm">
+          {line('Average', r.average === null ? '–' : `${r.average} of 100`)}
+          {line('Classes attended', `${r.attendance}%`)}
+          {line('Patients treated', patients.length ? `${patients.length}, mean mark ${mean}` : 'none')}
+          {line('Strongest subject', r.best ? SUBJECT_NAMES[r.best] : '–')}
+        </ul>
+        <button type="button" data-testid="certificate-close" className="btn-primary mt-3 !min-h-11 w-full !text-base" onClick={() => life().close()}>Go on living</button>
+      </div>
+    </div>
+  )
+}
+
+const TABS = ['Today', 'Map', 'Messages', 'Grades', 'Settings'] as const
 
 function Phone() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Today')
@@ -194,6 +221,7 @@ function Phone() {
         </ul>
       )}
       {tab === 'Grades' && <Grades />}
+      {tab === 'Settings' && <SettingsPanel />}
     </Sheet>
   )
 }
@@ -231,6 +259,8 @@ export function LifePanels() {
       return <Quiz />
     case 'night':
       return <Night {...panel} />
+    case 'certificate':
+      return <Certificate />
     case 'phone':
       return <Phone />
   }

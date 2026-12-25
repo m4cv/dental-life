@@ -73,6 +73,14 @@ check('tonight she studies what comes tomorrow', L.toStudy('sat', {}).slice(0, 2
   check('a subject without anything has no mark', g.find((x) => x.subject === 'research').total === null)
 }
 
+{
+  const line = (subject, attended, missed, total) => ({ subject, attended, missed, quiz: total, clinic: null, total })
+  const a = L.resultsOf([line('endo3', 8, 0, 80), line('perio1', 4, 4, 60), line('research', 0, 0, null)])
+  check('the semester ends with an average, the attendance and the best subject', a.average === 70 && a.attendance === 75 && a.best === 'endo3' && a.passed, JSON.stringify(a))
+  check('without attending she does not pass', !L.resultsOf([line('endo3', 1, 7, 90)]).passed && !L.resultsOf([]).passed)
+  check('the results come on the Saturday after four weeks', L.resultsToday('sat', 5) && !L.resultsToday('sat', 1) && !L.resultsToday('sun', 5) && !L.resultsToday('sat', 4) && L.resultsToday('sat', 9))
+}
+
 // ---- people and messages ----
 check('everyone has something to say every day', Object.keys(TALKERS).every((id) => L.WEEK.every((d) => lineFor(id, d.id, 2).answers.length >= 2)))
 check('messages come at their time', inbox('sat', 1, 380).length === 0 && inbox('sat', 1, 1000).length === 3 && inbox('sat', 2, 1000).length === 1 && new Set(MESSAGES.map((m) => m.id)).size === MESSAGES.length)

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
-import type { HemisphereLight, PointLight } from 'three'
+import type { HemisphereLight, MeshBasicMaterial, PointLight } from 'three'
+import { Soundscape } from '@/audio/Soundscape'
+import { useDriveStore } from '@/state/useDriveStore'
+import { Traffic, makeBeam, movingColliders } from '@/traffic/Traffic'
 import { daylight } from '@/environment/daytime'
 import { buildPlaces } from '@/life/buildPlaces'
 import { tired } from '@/life/life'
@@ -91,6 +94,8 @@ export function NeighbourhoodScene() {
   const campus = useMemo(() => buildCampus(), [])
   const places = useMemo(() => buildPlaces(), [])
   const campusLight = useRef<PointLight>(null)
+  /** How near the closest other car is (0..1), for the ear. */
+  const noise = useRef(0)
   const fill = useRef<HemisphereLight>(null)
   /** Under a roof: the sky lights less, and only through the windows. */
   const roof = useRef(true)
@@ -101,12 +106,20 @@ export function NeighbourhoodScene() {
   }, [])
   useFrame(() => {
     if (fill.current) fill.current.intensity = 0.35 - 0.22 * (roof.current ? 0 : daylight(clock()).lamps)
+    const lamps = useDriveStore.getState().driving ? daylight(clock()).lamps : 0
+    beam.visible = lamps > 0.05
+    ;(beam.material as MeshBasicMaterial).opacity = lamps
     clinicWater.visible = live.id === 'wash' && sample(scriptOf('wash')?.water, live.p) > 0.5
   })
   // Stage 13: a saved game goes on where she was
   const saved = useMemo(() => useAppStore.getState().load, [])
   const spawn = useMemo(() => saved?.player ?? spawnFromQuery(window.location.search, BOUNDS, HOME_SPAWN), [saved])
   const car = useMemo(() => buildCar(), [])
+  const beam = useMemo(() => {
+    const b = makeBeam()
+    car.group.add(b)
+    return b
+  }, [car])
   const carStart = useMemo(() => saved?.car ?? carFromQuery(window.location.search, BOUNDS), [saved])
 
   useEffect(() => {
@@ -149,7 +162,7 @@ export function NeighbourhoodScene() {
       spawn,
       groundY: 0,
       bounds: BOUNDS,
-      colliders: (x, z) => queryGrid(useRoutineStore.getState().routine.doorOpen ? GRIDS.moveOpen : GRIDS.moveShut, x, z),
+      colliders: (x, z) => [...queryGrid(useRoutineStore.getState().routine.doorOpen ? GRIDS.moveOpen : GRIDS.moveShut, x, z), ...movingColliders(x, z, 2)],
       cameraColliders: (x, z) => queryGrid(useRoutineStore.getState().routine.doorOpen ? GRIDS.camOpen : GRIDS.camShut, x, z),
       onTravel: (metres, x, z) => {
         const routine = useRoutineStore.getState()
@@ -190,7 +203,7 @@ export function NeighbourhoodScene() {
       vehicle: {
         start: carStart,
         startsDriving: saved ? saved.driving : startsDriving(window.location.search),
-        colliders: (x, z) => queryGrid(useRoutineStore.getState().routine.doorOpen ? GRIDS.carOpen : GRIDS.carShut, x, z),
+        colliders: (x, z) => [...queryGrid(useRoutineStore.getState().routine.doorOpen ? GRIDS.carOpen : GRIDS.carShut, x, z), ...movingColliders(x, z, 5)],
         model: car,
       },
     }),
@@ -218,6 +231,8 @@ export function NeighbourhoodScene() {
       <pointLight ref={campusLight} intensity={0} distance={15} decay={2} color="#fff1d6" />
       <primitive object={car.group} />
       <CarDriver car={car} />
+      <Traffic night={STREET_LIGHT.night} near={noise} />
+      <Soundscape traffic={noise} />
       <PlayerRig config={rig} />
     </>
   )

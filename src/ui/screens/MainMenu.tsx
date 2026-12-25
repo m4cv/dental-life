@@ -6,9 +6,20 @@ import { GAME } from '@/config/game'
 import { requestLandscapeFullscreen } from '@/engine/orientation'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { useAppStore } from '@/state/useAppStore'
+import { play, setVolume, unlock } from '@/audio/sound'
+import { useSettings } from '@/state/useSettings'
+import { SettingsPanel } from '@/ui/components/SettingsPanel'
 import { ToothIcon } from '@/ui/components/ToothIcon'
 
+/** Browsers allow sound only after a tap: the first button does it. */
+const wakeSound = () => {
+  unlock()
+  setVolume(useSettings.getState().volume)
+  play('good', 0.6)
+}
+
 export function MainMenu() {
+  const [panel, setPanel] = useState<'Settings' | 'How to play' | null>(null)
   const startNewGame = useAppStore((state) => state.startNewGame)
   const day = useAcademicStore((state) => state.day)
   const setDay = useAcademicStore((state) => state.setDay)
@@ -23,6 +34,7 @@ export function MainMenu() {
       return
     }
     eraseSave()
+    wakeSound()
     // Called straight from the tap, as browsers require; never blocks the game if refused.
     void requestLandscapeFullscreen()
     startNewGame()
@@ -38,7 +50,7 @@ export function MainMenu() {
 
       <div className="w-full max-w-sm pb-4 landscape:w-64 landscape:pb-0">
         {saved && (
-          <button type="button" data-testid="btn-continue" className="btn-primary mb-3 w-full leading-tight" onClick={() => { void requestLandscapeFullscreen(); continueGame(saved) }}>
+          <button type="button" data-testid="btn-continue" className="btn-primary mb-3 w-full leading-tight" onClick={() => { wakeSound(); void requestLandscapeFullscreen(); continueGame(saved) }}>
             Continue
             <span className="block text-xs font-medium opacity-90">{describeSave(saved)}</span>
           </button>
@@ -65,8 +77,21 @@ export function MainMenu() {
         </button>
       </div>
 
+      <div className="flex gap-2 pb-6 landscape:absolute landscape:right-4 landscape:top-4 landscape:pb-0">
+        <button type="button" data-testid="btn-help" className="btn-hud" onClick={() => setPanel('How to play')}>How to play</button>
+        <button type="button" data-testid="btn-settings" className="btn-hud" onClick={() => setPanel('Settings')}>Settings</button>
+      </div>
+      {panel && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-3">
+          <div className="flex max-h-full w-full max-w-2xl flex-col rounded-2xl bg-sky-50 p-3 shadow-2xl">
+            <div className="min-h-0 flex-1 overflow-y-auto" style={{ touchAction: 'pan-y' }}><SettingsPanel key={panel} start={panel} /></div>
+            <button type="button" data-testid="panel-close" className="btn-primary mt-2 !min-h-11 !text-base" onClick={() => setPanel(null)}>Done</button>
+          </div>
+        </div>
+      )}
+
       <footer className="text-xs text-slate-600 landscape:absolute landscape:bottom-2">
-        Stage {GAME.stage} · {GAME.stageName} · v{GAME.version}
+        v{GAME.version}
       </footer>
     </main>
   )

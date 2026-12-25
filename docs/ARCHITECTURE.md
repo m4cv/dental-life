@@ -23,8 +23,8 @@ small, typed interfaces. Folders marked *(empty)* hold only a `.gitkeep` until t
 | `university/` | The campus: `uniLayout.ts` (pure: the compound, the main building's walls with their doorways, rooms, furniture, people, colliders, the floor height under her feet, `insideBuilding`, `enteredBuilding`, the place chip), `uniTextures.ts` (canvas: floors, ceilings, walls, grass, facade, boards, people's clothes), `buildCampus.ts` (the 3D building, the courtyard and the people) | Stage 8 |
 | `academics/` | The timetable and attendance: `timetable.ts` (pure: the real weekly timetable of Group B as data, days, subjects, places, `sessionsFor`, `attendableOn`), `attendance.ts` (pure: present / late / shut-door rules, what a seat offers, how a lecture or a clinic session runs the clock, `nextSession`, `sessionCounts`), `guide.ts` (pure: the way from anywhere in the compound to her seat, or to the clinic's sink and stool), `clinic.ts` (pure: the three getting-ready steps and what the stool at her dental unit offers) | Stages 9, 10 |
 | `life/` | Daily life: needs, week, shops, quizzes, people, places (rules pure; `buildPlaces.ts` is the 3D) | Stage 12 |
-| `npcs/` | Students, instructors, patients, shopkeepers | Stages 8–12 *(empty)* |
-| `missions/` | Lectures, exams, assignments, daily missions | Stages 9 & 12 *(empty)* |
+| `npcs/` | The standing and seated people, the patients, the shopkeepers | Stages 8–12 |
+| `traffic/`, `audio/` | Other cars and walkers; sounds made in code | Stage 14 |
 | `clinic/` | Patients, cases, instruments, the 3D mouth (the clinic *room* and its rules are in `university/` and `academics/clinic.ts`) | Stage 11 |
 | `environment/` | Shared sky, lighting, weather, time of day | as needed *(empty)* |
 | `save/` | The saved game: shape and checks (pure), reading and writing | Stage 13 |
@@ -199,6 +199,13 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **Save** (`save/save.ts`, pure): one versioned JSON text; `parseSave` checks every field and answers null for anything it does not trust, so an old or damaged save can never break the game. Change the shape → raise `SAVE_VERSION`. `save/storage.ts` collects from and restores to the stores; `saveNow` refuses while something is half done. The scene reads where she and the car stand from `useAppStore.load`.
 * **Map** (`map/places.ts` pure, `ui/MapView.tsx`): a canvas drawn from the layout data. `wayTo` guides along the street line between any two places; `GoalHud` shows it and takes the place of the other cards.
 * **Tests.** `scripts/test-save.mjs`; `scripts/play-save.mjs out` plays, leaves, closes the page and goes on.
+
+## The finish (Stage 14, v1.0.0)
+
+* **Traffic** (`traffic/traffic.ts`, pure): two closed loops made of softened corners with a speed limit from the bend ahead; each car sees what is in front of it, yields on the roundabout, and passes a parked car. `scripts/test-traffic.mjs` drives an hour and checks that nobody touches anybody. `traffic/Traffic.tsx` draws them (clones of the one car) and the walkers (`walkers.glb`, three skinned people moved by the same pose solver as the student) and gives both as colliders.
+* **Sound** (`audio/sound.ts`): lasting sounds are loops whose loudness is set every frame, short ones are `play(id)`. `Soundscape.tsx` reads the stores and `live`; nothing else knows about sound except a few right / wrong notes.
+* **Settings** (`useSettings`, own key in localStorage). `usePerf.weak` switches off traffic, walkers and mirrors: set by Low graphics or by `AdaptiveResolution` when even the coarsest picture is too slow.
+* **Semester.** `resultsToday` / `resultsOf` in `life/life.ts`.
 
 ## Checks on every push (since Stage 8)
 
