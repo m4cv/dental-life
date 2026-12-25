@@ -5,10 +5,11 @@
 import { glows } from '../environment/glow.ts'
 import { Group, Material, MeshStandardMaterial, type Texture } from 'three'
 import { datePalm, plantMaterials } from '../environment/plants.ts'
+import { adenMaterials, bush, dress, frontage, kerb, landmark, roofThings, upperMaterial } from '../streets/aden.ts'
 import { surfaced } from '../environment/surface.ts'
 import { Batch, disposeGroup, type V3 } from '../home/sceneBuilder.ts'
 import {
-  ASPHALT, BARRIERS, BARRIER_H, BINS, BIN, BOULEVARD, CROSSING, GATE, HOUSE_RECTS, LAMPS, LAMP_R, LOTS, PALMS, PARAPET_H, PARAPET_LINES,
+  ASPHALT, BARRIERS, BARRIER_H, BINS, BIN, BOULEVARD, CROSSING, FRONTS, GATE, LANES, HOUSE_RECTS, LAMPS, LAMP_R, LOTS, PALMS, PARAPET_H, PARAPET_LINES,
   PAVING, PLOT, PLOT_WALLS, ROOF, ROOF_TANK, FLOOR_H, type Lot, type Rect,
 } from './streetLayout.ts'
 import {
@@ -24,7 +25,7 @@ export const std = (color: string, roughness = 0.95, metalness = 0) => new MeshS
 /** A drawn texture as a material with relief and, where the drawing shows glass, shine. */
 export const tex = (map: Texture, roughness = 0.95, color = '#ffffff', depth = 1) => surfaced(map, { roughness, depth }, color)
 
-export function materials() {
+function makeMaterials() {
   const paving = pavingTexture()
   return {
     asphalt: tex(asphaltTexture(), 0.97),
@@ -42,6 +43,7 @@ export function materials() {
     lampHead: std('#8a9097', 0.5, 0.4),
     lampGlow: glows(new MeshStandardMaterial({ color: '#fff4d2', emissive: '#ffe9b0', roughness: 0.5 }), 0.55, 5),
     plants: plantMaterials(),
+    aden: adenMaterials(),
     bin: std('#2f6e40', 0.7),
     binLid: std('#1f4a2b', 0.7),
     gate: std('#2f4a3a', 0.5, 0.35),
@@ -57,7 +59,22 @@ export function materials() {
     }),
   }
 }
-export type Mats = ReturnType<typeof materials>
+export type Mats = ReturnType<typeof makeMaterials>
+
+/** The neighbourhood and the route wear the same materials: they are made once, and thrown away when the first of the two goes. */
+let shared: Mats | null = null
+export function materials(): Mats {
+  return (shared ??= makeMaterials())
+}
+export function disposeMaterials(set: object): void {
+  shared = null
+  const walk = (v: unknown): void => {
+    if (v instanceof Material) v.dispose()
+    else if (Array.isArray(v)) v.forEach(walk)
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk)
+  }
+  walk(set)
+}
 
 export const cx = (r: Rect) => (r.x0 + r.x1) / 2
 export const cz = (r: Rect) => (r.z0 + r.z1) / 2
@@ -99,6 +116,15 @@ function roads(b: Batch, m: Mats): void {
   }
   zebra(w0, w1)
   zebra(e0, e1)
+
+  // painted kerbs along both carriageways, open where lanes come in and where people and cars cross
+  const lanes = LANES.filter((l) => l.rect.x1 === BOULEVARD.x0).map((l): [number, number] => [l.rect.z0 - 0.5, l.rect.z1 + 0.5])
+  const cross: [number, number] = [CROSSING.z0 - 0.5, CROSSING.z1 + 0.5]
+  const at = () => b
+  kerb(at, m.aden, 'z', w0 - 0.1, BOULEVARD.z0, 33, [...lanes, cross])
+  kerb(at, m.aden, 'z', e1 + 0.1, BOULEVARD.z0, 33, [cross])
+  for (const x of [w1 + 0.1, e0 - 0.1]) kerb(at, m.aden, 'z', x, BOULEVARD.z0, 33, [[-6, 11]])
+  for (const f of FRONTS) frontage(at, m.aden, m.white, f, Y_ROAD)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -107,10 +133,15 @@ export function building(b: Batch, m: Mats, lot: Lot): void {
   const r = lot.rect
   const w = sx(r)
   const d = sz(r)
+  if (lot.kind) {
+    landmark(b, m.aden, lot)
+    return
+  }
   const upperH = lot.height - lot.groundH
-  const ground = lot.style === 'shop' ? m.shop[lot.accent] : m.ground[lot.tint]
+  const face = upperMaterial(m.aden, lot)
+  const ground = lot.style === 'shop' ? m.shop[lot.accent] : lot.style === 'flats' || lot.style === 'closing' ? m.aden.grated[lot.tint % 3] : m.ground[lot.tint]
   b.facadeBox(ground, [w, lot.groundH, d], [cx(r), lot.groundH / 2, cz(r)], FLOOR_H, lot.groundH)
-  if (upperH > 0.01) b.facadeBox(m.upper[lot.tint * 2 + lot.win], [w, upperH, d], [cx(r), lot.groundH + upperH / 2, cz(r)], FLOOR_H, FLOOR_H)
+  if (upperH > 0.01) b.facadeBox(face?.mat ?? m.upper[lot.tint * 2 + lot.win], [w, upperH, d], [cx(r), lot.groundH + upperH / 2, cz(r)], FLOOR_H, FLOOR_H)
   // cornice / parapet, a few centimetres proud of the walls
   b.box(m.parapet, [w + 0.12, PARAPET_H, d + 0.12], [cx(r), lot.height + PARAPET_H / 2, cz(r)])
   const roofY = lot.height + PARAPET_H
@@ -128,6 +159,8 @@ export function building(b: Batch, m: Mats, lot: Lot): void {
     const mz = cz(r) - Math.sign(c - 0.5 || 1) * Math.max(0, d / 2 - 2.0)
     b.box(m.plain[lot.tint], [2.6, 2.3, 2.6], [mx, roofY + 1.15, mz])
   }
+  roofThings(b, m.aden, lot, roofY)
+  dress(b, m.aden, lot, face?.balconies ?? false)
 }
 
 function buildings(b: Batch, m: Mats): void {
@@ -195,6 +228,7 @@ export function bin(b: Batch, m: Mats, x: number, z: number): void {
 function props(b: Batch, m: Mats): void {
   for (const l of LAMPS) lamp(b, m, l.x, l.z)
   for (const p of PALMS) palm(b, m, p.x, p.z, p.h)
+  for (const p of [...LAMPS, ...PALMS.slice(0, -1)]) if (Math.abs(p.z - 3) > 12) bush(b, m.plants, p.x, p.z + 4.5)
   for (const p of BINS) bin(b, m, p.x, p.z)
   for (const r of BARRIERS) {
     b.facadeBox(m.barrier, [sx(r), BARRIER_H, sz(r)], [cx(r), BARRIER_H / 2, cz(r)], 1.1, 1.1)
@@ -213,13 +247,11 @@ export function buildStreet(): Street {
   plot(b, m)
   props(b, m)
   const group = b.build()
-  const all: Material[] = []
-  for (const v of Object.values(m)) for (const x of Array.isArray(v) ? v : v instanceof Material ? [v] : Object.values(v)) all.push(x as Material)
   return {
     group,
     dispose: () => {
       disposeGroup(group)
-      for (const x of all) x.dispose()
+      disposeMaterials(m)
     },
   }
 }

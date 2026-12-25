@@ -175,6 +175,12 @@ export interface FurnitureBox {
   height: number
 }
 
+/** The bedroom's south wall: the dressing table with its round mirror, and the lit cabinet of perfumes. */
+export const DRESSER = { x: 4.79, z: -3.03 }
+export const CABINET = { x: 3.93, z: -2.95 }
+/** The bedroom's north wall: the wardrobe. */
+export const WARDROBE = { x: 4.9, z: -6.1 }
+
 export const FURNITURE: FurnitureBox[] = [
   // living room
   { id: 'sofa', x: 0.475, z: -3.15, hw: 0.475, hd: 2.15, height: 0.9 },
@@ -189,9 +195,10 @@ export const FURNITURE: FurnitureBox[] = [
   // bedroom
   { id: 'bed', x: 5.975, z: -4.2, hw: 0.925, hd: 0.8, height: 0.55 },
   { id: 'nightstand', x: 6.7, z: -5.25, hw: 0.22, hd: 0.2, height: 0.5 },
-  { id: 'dresser', x: 5.2, z: -6.17, hw: 0.65, hd: 0.23, height: 0.78 },
-  { id: 'glass-cabinet', x: 6.35, z: -6.25, hw: 0.3, hd: 0.15, height: 1.7 },
-  { id: 'wardrobe', x: 4.6, z: -3.1, hw: 0.9, hd: 0.3, height: 2.2 },
+  // against the south wall, as in the photograph: the glass cabinet on her right, next to the dark door
+  { id: 'dresser', x: DRESSER.x, z: DRESSER.z, hw: 0.55, hd: 0.23, height: 0.78 },
+  { id: 'glass-cabinet', x: CABINET.x, z: CABINET.z, hw: 0.3, hd: 0.15, height: 1.7 },
+  { id: 'wardrobe', x: WARDROBE.x, z: WARDROBE.z, hw: 0.9, hd: 0.3, height: 2.2 },
   // bathroom (estimate)
   { id: 'toilet', x: 6.6, z: -8.65, hw: 0.2, hd: 0.35, height: 0.8 },
   { id: 'basin', x: 6.78, z: -7.7, hw: 0.22, hd: 0.28, height: 0.9 },
@@ -216,7 +223,7 @@ export const CAMERA_ONLY_COLLIDERS: Collider[] = [
   { kind: 'circle', x: 3.7, z: -7.8, r: 0.25, height: CEILING_Y, bottom: 2.75 }, // dining pendant light
   { kind: 'circle', x: 6.3, z: -7.8, r: 0.25, height: CEILING_Y, bottom: 2.75 }, // bathroom light
   { kind: 'box', x: 1.1, z: -6.29, hw: 0.5, hd: 0.11, height: 2.7, bottom: 2.3 }, // air-conditioner, living room
-  { kind: 'box', x: 4.6, z: -6.29, hw: 0.5, hd: 0.11, height: 2.7, bottom: 2.3 }, // air-conditioner, bedroom
+  { kind: 'box', x: 5.55, z: -2.92, hw: 0.5, hd: 0.11, height: 2.7, bottom: 2.3 }, // air-conditioner, bedroom
 ]
 
 /** A small porch in front of the door: a slab with low side walls. The street arrives in Stage 5. */
@@ -264,8 +271,8 @@ export interface Spot {
 
 export const SPOTS: Spot[] = [
   { id: 'brush', x: 6.27, z: -7.7, heading: Math.PI / 2, radius: 0.85 },
-  { id: 'mirror', x: 5.15, z: -5.55, heading: Math.PI, radius: 0.85 },
-  { id: 'dress', x: 4.52, z: -3.72, heading: 0, radius: 0.85 },
+  { id: 'mirror', x: 4.72, z: -3.65, heading: 0, radius: 0.85 },
+  { id: 'dress', x: 4.98, z: -5.48, heading: Math.PI, radius: 0.85 },
   { id: 'eat', x: 4.86, z: -7.66, heading: Math.PI, radius: 0.8 },
   { id: 'pack', x: 2.6, z: -8.45, heading: Math.PI / 2, radius: 0.85 },
   { id: 'door', x: 2.56, z: -0.4, heading: 0, radius: 1.35 },

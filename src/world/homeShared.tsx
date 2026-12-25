@@ -5,7 +5,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { usePerf } from '@/state/usePerf'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import type { buildHome } from '@/home/buildHome'
-import { CAMERA_ONLY_COLLIDERS, FRONT_DOOR_COLLIDER, HOME_COLLIDERS, SPOTS } from '@/home/homeLayout'
+import { CAMERA_ONLY_COLLIDERS, DRESSER, FRONT_DOOR_COLLIDER, HOME_COLLIDERS, SPOTS } from '@/home/homeLayout'
 import { actionFor, isHomeSpotId, promptFor } from '@/home/routine'
 import { WARDROBE_DOOR, WARDROBE_OPEN, sample, scriptOf } from '@/actions/choreo'
 import { live } from '@/actions/live'
@@ -59,7 +59,7 @@ export function HomeMirrors() {
       r.visible = false
       return r
     }
-    return [make(new CircleGeometry(0.445, 40), 5.2, 1.5, -6.372, 0), make(new PlaneGeometry(0.5, 0.7), 6.968, 1.5, -7.7, -Math.PI / 2)]
+    return [make(new CircleGeometry(0.445, 40), DRESSER.x, 1.5, -2.828, Math.PI), make(new PlaneGeometry(0.5, 0.7), 6.968, 1.5, -7.7, -Math.PI / 2)]
   }, [])
   useEffect(() => () => mirrors.forEach((r) => { r.geometry.dispose(); r.dispose() }), [mirrors])
   useFrame(() => {

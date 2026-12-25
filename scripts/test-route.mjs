@@ -6,7 +6,7 @@ import { PLAYER_RADIUS, pointBlocked } from '../src/controls/movement.ts'
 import { FRONT_DOOR_COLLIDER, HOME_COLLIDERS } from '../src/home/homeLayout.ts'
 import { ASPHALT, BARRIERS, BOULEVARD, HOUSE_RECTS, LOTS, PAVING, PLOT, PLOT_WALLS, LANES, ZONE_NAMES, zoneAt } from '../src/street/streetLayout.ts'
 import {
-  CLOCK_MIN_PER_M, ISLAND, LOOKAHEAD, NORTH, NORTH_LAMPS, NORTH_PALMS, PLAZA, RING_R, ROUTE, ROUTE_ASPHALT, ROUTE_BOUNDS, ROUTE_COLLIDERS, ROUTE_LENGTH, ROUTE_LOTS,
+  GANTRIES, GANTRY_POSTS, GARDEN, GARDEN_FENCE, INMA_WALLS, PARKED, PARKED_SIZE, ROUTE_FRONTS, CLOCK_MIN_PER_M, ISLAND, LOOKAHEAD, NORTH, NORTH_LAMPS, NORTH_PALMS, PLAZA, RING_R, ROUTE, ROUTE_ASPHALT, ROUTE_BOUNDS, ROUTE_COLLIDERS, ROUTE_LENGTH, ROUTE_LOTS,
   ROUTE_PAVING, ROUTE_STEPS, SHAAB, SHAAB_LAMPS, SHAAB_PALMS, SIDE_STREETS, UNI, UNI_BLOCKS, UNI_BOOTH, UNI_CANOPY_POLES, UNI_LAMPS, UNI_PALMS, UNI_PILLARS, UNI_STEPS, UNI_WALLS,
   WORLD_COLLIDERS, arrowDegrees, atUniversity, instructionAt, minutesFor, projectOnRoute, remainingFrom, routePoint, worldZoneAt,
 } from '../src/streets/routeLayout.ts'
@@ -43,11 +43,11 @@ check('the barrier at the north end is gone: only the south barrier is left', BA
 check('the roundabout is a 30 m square (the width of Ninety Street) with a round island in the middle and a 7 m ring road', PLAZA.x1 - PLAZA.x0 === 30 && PLAZA.z1 - PLAZA.z0 === 30 && ISLAND.x === (PLAZA.x0 + PLAZA.x1) / 2 && ISLAND.z === (PLAZA.z0 + PLAZA.z1) / 2 && PLAZA.x1 - (ISLAND.x + ISLAND.r) >= 7 && Math.abs(RING_R - (ISLAND.r + 15) / 2) < 1e-9)
 check('Al-Shaab Street is 16 m of asphalt between two 3 m pavements and it meets the roundabout', SHAAB.z1 - SHAAB.z0 === 16 && SHAAB.z0 - SHAAB.pavN[0] === 3 && SHAAB.pavS[0] - SHAAB.z1 === 0 && SHAAB.pavS[1] - SHAAB.pavS[0] === 3 && SHAAB.x1 === PLAZA.x0 && PLAZA.z0 < SHAAB.pavN[0] && PLAZA.z1 > SHAAB.pavS[1])
 check('the road pieces do not overlap each other (so nothing flickers)', (() => { const a = [...ALL_ASPHALT, ...ALL_PAVING]; return a.every((r, i) => a.every((q, j) => i >= j || !overlap(r, q))) })())
-check('every side street is 7 m wide, 14 m long, opens onto Ninety Street and is closed at its end', SIDE_STREETS.length === 6 && SIDE_STREETS.every((s) => {
+check('every side street is 7 m wide, reaches in between the buildings, opens onto Ninety Street and is closed at its end', SIDE_STREETS.length === 6 && SIDE_STREETS.every((s) => {
   const r = s.rect
   const open = s.side === 'W' ? r.x1 === BOULEVARD.x0 : r.x0 === BOULEVARD.x1
   const end = ROUTE_LOTS.some((l) => l.id.startsWith(`rt-end-${s.id}`) && (s.side === 'W' ? l.rect.x1 === r.x0 : l.rect.x0 === r.x1) && l.rect.z0 === r.z0 && l.rect.z1 === r.z1)
-  return r.z1 - r.z0 === 7 && Math.abs(r.x1 - r.x0) === 14 && open && end
+  return r.z1 - r.z0 === 7 && Math.abs(r.x1 - r.x0) >= 20 && open && end
 }))
 
 // ---- buildings -------------------------------------------------------------------------------------
@@ -93,6 +93,18 @@ check('no prop or collider of the route stands inside a building or on another',
   return bad.length === 0 && clash.length === 0 && !UNI_PILLARS.some((r) => props.some((p) => inRect(r, p.x, p.z)))
 })())
 check('the island is clear of the lanes: nothing else of the route stands on the ring road', ROUTE_COLLIDERS.filter((c) => c.kind === 'circle' && !(c.x === ISLAND.x && c.z === ISLAND.z)).every((c) => Math.hypot(c.x - ISLAND.x, c.z - ISLAND.z) > ISLAND.r + 8 || !inRect(PLAZA, c.x, c.z)))
+
+// ---- the look of Aden: open strips, parked cars, the garden, the named buildings ------------------------
+check('the open strips beside the road lie on no road, no pavement and in no building', ROUTE_FRONTS.length >= 14 && ROUTE_FRONTS.every((f, i) => ROADS.every((r) => !overlap(f.rect, r)) && ROUTE_LOTS.every((l) => !overlap(f.rect, l.rect)) && ROUTE_FRONTS.every((q, j) => i >= j || !overlap(f.rect, q.rect))))
+{
+  const boxOf = (p) => { const s = PARKED_SIZE[p.kind]; const along = Math.abs(Math.sin(p.heading)) > 0.7; const [w, d] = along ? [s.hl, s.hw] : [s.hw, s.hl]; return { x0: p.x - w, x1: p.x + w, z0: p.z - d, z1: p.z + d } }
+  const solids = [...ROUTE_LOTS.map((l) => l.rect), ...LOTS.map((l) => l.rect), ...INMA_WALLS, ...GARDEN_FENCE]
+  const bad = PARKED.filter((p, i) => [...ALL_ASPHALT, ...solids].some((r) => overlap(boxOf(p), r)) || PARKED.some((q, j) => i < j && overlap(boxOf(p), boxOf(q))))
+  check('parked cars stand beside the road: not on it, not in a wall, not in one another', PARKED.length > 50 && bad.length === 0, `${PARKED.length} cars${bad[0] ? `, first bad ${f1(bad[0].x)}, ${f1(bad[0].z)}` : ''}`)
+}
+check('the named buildings of the satellite pictures are there', ['hospital', 'college', 'curved', 'mall', 'library', 'hall', 'mosque'].every((k) => ROUTE_LOTS.filter((l) => l.kind === k).length === 1) && ROUTE_LOTS.filter((l) => l.kind === 'hotel').length === 3 && ROUTE_LOTS.every((l) => !l.kind || !!l.name))
+check('the garden lies beside the road, its gate toward it, the fountain in the middle', GARDEN.rect.x1 < BOULEVARD.x0 && GARDEN_FENCE.every((r) => r.x0 >= GARDEN.rect.x0 && r.x1 <= GARDEN.rect.x1) && Math.abs(GARDEN.fountain.x - (GARDEN.rect.x0 + GARDEN.rect.x1) / 2) < 0.01 && Math.abs(GARDEN.fountain.z - (GARDEN.gate[0] + GARDEN.gate[1]) / 2) < 0.01)
+check('the gantries stand on the pavements, clear of the lanes', GANTRIES.length === 2 && GANTRY_POSTS[0] < BOULEVARD.carriageW[0] && GANTRY_POSTS[1] > BOULEVARD.carriageE[1])
 
 // ---- the drive's line --------------------------------------------------------------------------------
 check('the route runs from the lane at the home gate to the university forecourt, about 800 m', Math.abs(ROUTE[0][0] - 2.5) < 1e-9 && ROUTE[0][1] === 7.6 && atUniversity(...ROUTE[ROUTE.length - 1]) && ROUTE_LENGTH > 700 && ROUTE_LENGTH < 900, f1(ROUTE_LENGTH) + ' m')
@@ -217,6 +229,8 @@ check('clock: the whole drive takes about 19 game minutes (arriving at about 07:
     'Al-Shaab Street, north pavement in the west': [-215, -429.5],
     'Al-Shaab Street, south pavement in the east': [30, -410.5],
     'the university gate': [-160, -431.2],
+    'the fountain in the garden': [54, -103.5],
+    'between the parked cars, in front of the hospital': [104.8, -340],
     'the arrival spot': [UNI.arrival.x, UNI.arrival.z],
     'the forecourt, west end': [-195, -440],
     'the forecourt, east end': [-125, -470],

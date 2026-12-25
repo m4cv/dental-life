@@ -11,8 +11,13 @@ import { CourtyardBackdrop } from './TestScene'
 const ANIM_SPEED: Record<PreviewAnim, number> = { idle: 0, walk: WALK_SPEED, run: RUN_SPEED }
 
 /** ?preview=1&gesture=sit (or brush, mask, …) holds one of the hands-busy poses, to look at it. */
-const wantedGesture = new URLSearchParams(window.location.search).get('gesture')
+const QUERY = new URLSearchParams(window.location.search)
+const wantedGesture = QUERY.get('gesture')
 const GESTURE = { current: wantedGesture && wantedGesture in GESTURES ? (wantedGesture as Gesture) : null }
+
+/** ?shot=azimuth,radius,height,lookY holds the camera there, and ?smile=0..1 her smile. */
+const HELD = QUERY.get('shot')?.split(',').map(Number)
+const SMILE = QUERY.has('smile') ? Number(QUERY.get('smile')) : null
 
 /** The courtyard paving is 4 cm thick, so the character stands on top of it. */
 const GROUND_Y = 0.04
@@ -43,7 +48,9 @@ function ShowcaseCamera() {
     const dt = Math.min(delta, 0.1)
     const c = cam.current
     const k = 1 - Math.exp(-5 * dt)
-    if (view === 'orbit') {
+    if (HELD) {
+      ;[c.azimuth, c.radius, c.height, c.lookY] = HELD
+    } else if (view === 'orbit') {
       c.azimuth = wrap(c.azimuth + dt * 0.35)
       c.radius += (2.7 - c.radius) * k
       c.height += (1.05 - c.height) * k
@@ -95,7 +102,7 @@ export function CharacterShowcase() {
       />
 
       <CourtyardBackdrop />
-      <PlayerCharacter speed={ANIM_SPEED[anim]} position={[0, GROUND_Y, 0]} gesture={GESTURE} />
+      <PlayerCharacter speed={ANIM_SPEED[anim]} position={[0, GROUND_Y, 0]} gesture={GESTURE} smile={SMILE} />
       <ShowcaseCamera />
     </>
   )

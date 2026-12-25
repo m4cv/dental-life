@@ -294,41 +294,41 @@ function bedroom(b: Batch, m: Mats): void {
   b.cyl(m.whiteGloss, 0.04, 0.05, 0.1, [6.78, 0.55, -5.2], 10)
   for (const dz of [-0.02, 0.02]) b.sphere(m.pinkDeep, 0.03, [6.78, 0.66, -5.2 + dz], 8)
   // dresser with a round back-lit mirror and glass display cabinet of perfumes
-  b.box(m.whiteGloss, [1.3, 0.78, 0.46], [5.2, 0.39, -6.17])
-  for (const dx of [-0.32, 0.32]) b.box(m.black, [0.5, 0.01, 0.01], [5.2 + dx, 0.55, -5.93])
-  b.cyl(m.mirror, 0.45, 0.45, 0.02, [5.2, 1.5, -6.385], 40, [Math.PI / 2, 0, 0], false)
-  b.torus(m.led, 0.465, 0.014, [5.2, 1.5, -6.37], [0, 0, 0])
-  b.cyl(m.pampas, 0.01, 0.02, 0.5, [4.7, 1.03, -6.25], 6)
-  b.cyl(m.pampas, 0.01, 0.02, 0.4, [4.74, 0.98, -6.2], 6)
-  b.cyl(m.pink, 0.02, 0.025, 0.3, [4.9, 0.93, -6.3], 6)
-  b.cyl(m.pinkDeep, 0.05, 0.05, 0.07, [5.7, 0.82, -6.2], 10)
-  b.cyl(m.pink, 0.1, 0.1, 0.012, [5.35, 0.79, -6.0], 14)
-  b.box(m.ac, [1.0, 0.3, 0.22], [4.6, 2.5, -6.29], undefined, false)
+  b.box(m.whiteGloss, [1.1, 0.78, 0.46], [4.79, 0.39, -3.03])
+  for (const dx of [-0.32, 0.32]) b.box(m.black, [0.42, 0.01, 0.01], [4.79 - dx * 0.846, 0.55, -3.27])
+  b.cyl(m.mirror, 0.45, 0.45, 0.02, [4.79, 1.5, -2.815], 40, [Math.PI / 2, 0, 0], false)
+  b.torus(m.led, 0.465, 0.014, [4.79, 1.5, -2.83], [0, 0, 0])
+  b.cyl(m.pampas, 0.01, 0.02, 0.5, [5.213, 1.03, -2.95], 6)
+  b.cyl(m.pampas, 0.01, 0.02, 0.4, [5.179, 0.98, -3.], 6)
+  b.cyl(m.pink, 0.02, 0.025, 0.3, [5.044, 0.93, -2.9], 6)
+  b.cyl(m.pinkDeep, 0.05, 0.05, 0.07, [4.367, 0.82, -3.], 10)
+  b.cyl(m.pink, 0.1, 0.1, 0.012, [4.663, 0.79, -3.2], 14)
+  b.box(m.ac, [1.0, 0.3, 0.22], [5.55, 2.5, -2.92], undefined, false)
   // glass cabinet: mint frame, light, shelves with perfume bottles
-  b.box(m.mint, [0.6, 0.03, 0.3], [6.35, 1.7, -6.25])
-  b.box(m.mint, [0.03, 1.7, 0.3], [6.065, 0.85, -6.25])
-  b.box(m.mint, [0.03, 1.7, 0.3], [6.635, 0.85, -6.25])
-  b.box(m.mint, [0.6, 0.03, 0.3], [6.35, 0.015, -6.25])
-  b.box(m.led, [0.5, 0.02, 0.2], [6.35, 1.66, -6.25], undefined, false)
+  b.box(m.mint, [0.6, 0.03, 0.3], [3.93, 1.7, -2.95])
+  b.box(m.mint, [0.03, 1.7, 0.3], [4.215, 0.85, -2.95])
+  b.box(m.mint, [0.03, 1.7, 0.3], [3.645, 0.85, -2.95])
+  b.box(m.mint, [0.6, 0.03, 0.3], [3.93, 0.015, -2.95])
+  b.box(m.led, [0.5, 0.02, 0.2], [3.93, 1.66, -2.95], undefined, false)
   for (const y of [0.5, 0.95, 1.4]) {
-    b.box(m.glassShelf, [0.54, 0.015, 0.26], [6.35, y, -6.25], undefined, false)
+    b.box(m.glassShelf, [0.54, 0.015, 0.26], [3.93, y, -2.95], undefined, false)
     const set = [m.perfumeA, m.perfumeB, m.perfumeC, m.perfumeD, m.perfumeB]
-    for (let k = 0; k < 5; k++) b.cyl(set[(k + Math.round(y * 10)) % set.length], 0.03, 0.03, 0.12 + (k % 2) * 0.05, [6.18 + k * 0.085, y + 0.07, -6.27], 8, undefined, false)
+    for (let k = 0; k < 5; k++) b.cyl(set[(k + Math.round(y * 10)) % set.length], 0.03, 0.03, 0.12 + (k % 2) * 0.05, [4.1 - k * 0.085, y + 0.07, -2.93], 8, undefined, false)
   }
-  // white wardrobe on the south wall
+  // white wardrobe on the north wall
   // the two outer thirds are closed; the middle one is hollow behind its sliding door: a rail with clothes and two shelves
-  for (const x of [4.0, 5.2]) b.box(m.whiteGloss, [0.6, 2.2, 0.6], [x, 1.1, -3.1])
-  b.box(m.whiteGloss, [0.6, 0.06, 0.6], [4.6, 2.17, -3.1])
-  b.box(m.whiteGloss, [0.6, 0.3, 0.6], [4.6, 0.15, -3.1])
-  b.box(m.closet, [0.6, 1.9, 0.02], [4.6, 1.2, -2.815], undefined, false)
-  for (const x of [4.302, 4.898]) b.box(m.closet, [0.008, 1.9, 0.56], [x, 1.2, -3.1], undefined, false)
-  b.cyl(m.chrome, 0.012, 0.012, 0.6, [4.6, 1.86, -3.1], 10, [0, 0, Math.PI / 2], false)
+  for (const x of [4.0, 5.2]) b.box(m.whiteGloss, [0.6, 2.2, 0.6], [9.5 - x, 1.1, -6.1])
+  b.box(m.whiteGloss, [0.6, 0.06, 0.6], [4.9, 2.17, -6.1])
+  b.box(m.whiteGloss, [0.6, 0.3, 0.6], [4.9, 0.15, -6.1])
+  b.box(m.closet, [0.6, 1.9, 0.02], [4.9, 1.2, -6.385], undefined, false)
+  for (const x of [4.302, 4.898]) b.box(m.closet, [0.008, 1.9, 0.56], [9.5 - x, 1.2, -6.1], undefined, false)
+  b.cyl(m.chrome, 0.012, 0.012, 0.6, [4.9, 1.86, -6.1], 10, [0, 0, Math.PI / 2], false)
   for (const [x, mat, h] of [[4.36, m.blue, 0.8], [4.41, m.pillowPurple, 0.92], [4.78, m.burgundy, 0.86], [4.84, m.camel, 0.96]] as const) {
-    b.cushion(mat, [0.035, h, 0.36], [x, 1.76 - h / 2, -3.08], 0.016)
-    b.torus(m.chrome, 0.02, 0.003, [x, 1.81, -3.1], [0, Math.PI / 2, 0])
+    b.cushion(mat, [0.035, h, 0.36], [9.5 - x, 1.76 - h / 2, -6.12], 0.016)
+    b.torus(m.chrome, 0.02, 0.003, [9.5 - x, 1.81, -6.1], [0, Math.PI / 2, 0])
   }
-  for (const dx of [-0.9, 0.9]) b.box(m.black, [0.01, 2.1, 0.01], [4.6 + dx, 1.1, -3.4])
-  for (const dx of [-0.35, 0.35]) b.box(m.chrome, [0.015, 0.22, 0.02], [4.6 + dx, 1.0, -3.41])
+  for (const dx of [-0.9, 0.9]) b.box(m.black, [0.01, 2.1, 0.01], [4.9 - dx, 1.1, -5.8])
+  for (const dx of [-0.35, 0.35]) b.box(m.chrome, [0.015, 0.22, 0.02], [4.9 - dx, 1.0, -5.79])
   // champagne curtains over the whole window wall, a grey accent wall, ceiling fan
   b.add(m.curtainChampagne, pleatedSheet(3.1, 2.8, 9, 0.05), [6.95, 1.4, -4.25], [0, -Math.PI / 2, 0], false)
   b.box(m.greyWall, [1.5, 2.9, 0.02], [6.25, 1.45, -2.81], undefined, false)
@@ -399,6 +399,7 @@ function frontDoorLeaf(m: Mats): Group {
 function slidingDoor(m: Mats): Group {
   const g = new Group()
   g.position.set(WARDROBE_DOOR.x, 0, WARDROBE_DOOR.z)
+  g.rotation.y = Math.PI
   const leaf = new Mesh(softBox(0.66, 2.18, 0.022, 0.005), m.whiteGloss)
   leaf.position.y = 1.1
   leaf.castShadow = true

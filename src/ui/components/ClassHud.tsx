@@ -29,7 +29,7 @@ import { placeOf } from './MapView'
 import { useRouteStore } from '@/state/useRouteStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import { worldZoneAt } from '@/streets/routeLayout'
-import { useUnwrapped } from './RouteHud'
+import { GuideCard, useUnwrapped } from './GuideCard'
 
 export const CAMPUS_ZONES = new Set(['university', 'lobby', 'corridor', 'hall1', 'hall2', 'office', 'courtyard', 'clinic'])
 
@@ -183,38 +183,23 @@ export function ClassHud() {
   const arrow = useUnwrapped(guide ? Math.round(bearingDegrees(x, z, guide.aim, (camDeg * Math.PI) / 180)) : 0)
   const zone = worldZoneAt(x, z)
   if (!entered || pending || !CAMPUS_ZONES.has(zone) || !next) return null
-  // below the toast (which shows for a few seconds at the top), like the route card
-  const style = { top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 4.75rem)' }
   if (!guide) return null
   const here = clinic ? zone === 'clinic' : zone === room
   const phase = !here ? 'walk' : clinic && step ? 'prep' : 'seat'
   const wait = next.start - now
   const when = wait > 0 ? `starts ${formatTime(next.start)} (in ${Math.round(wait)} min)` : `started ${formatTime(next.start)} · now ${formatClock(now)}`
   return (
-    <div
-      data-testid="class-hud"
-      data-phase={phase}
-      data-session={next.id}
-      data-remaining={Math.round(guide.remaining)}
-      data-arrow={arrow}
-      className="pointer-events-none absolute inset-x-0 mx-auto flex w-fit max-w-[44%] items-center gap-3 rounded-2xl bg-black/50 px-3 py-1.5 text-white backdrop-blur"
-      style={style}
-    >
-      <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" style={{ transform: `rotate(${arrow}deg)`, transition: 'transform 0.25s linear' }} aria-hidden>
-        <circle cx="20" cy="20" r="19" fill="rgba(255,255,255,0.14)" />
-        <path d="M20 5 L30 27 L20 22 L10 27 Z" fill="#7dd3fc" stroke="#1f2937" strokeWidth="1.5" strokeLinejoin="round" />
-      </svg>
-      <div className="min-w-0 leading-tight">
-        <p className="truncate text-sm font-bold">
-          {sessionTitle(next)} · {PLACE_NAMES[next.place]}
-        </p>
-        <p className="text-[11px] opacity-90">
-          {when} · {Math.round(guide.remaining)} m
-        </p>
-        <p className="text-[11px] opacity-80">{guide.text}</p>
-        {clinic && <PrepChips />}
-      </div>
-    </div>
+    <GuideCard
+      testId="class-hud"
+      data={{ phase, session: next.id, remaining: Math.round(guide.remaining), arrow }}
+      arrow={arrow}
+      fill="#7dd3fc"
+      short={`${Math.round(guide.remaining)} m`}
+      title={`${sessionTitle(next)} · ${PLACE_NAMES[next.place]}`}
+      lines={[`${when} · ${Math.round(guide.remaining)} m`, guide.text]}
+      news={`${next.id} ${phase} ${guide.text}`}
+      extra={clinic ? <div className={here ? undefined : 'sr-only'}><PrepChips /></div> : undefined}
+    />
   )
 }
 
@@ -238,13 +223,17 @@ export function GoalHud() {
   }, [arrived, place])
   if (!place || !guide || arrived) return null
   return (
-    <div data-testid="goal-hud" data-remaining={Math.round(guide.remaining)} className="pointer-events-none absolute inset-x-0 mx-auto flex w-fit max-w-[44%] items-center gap-3 rounded-2xl bg-blue-900/70 px-3 py-1.5 text-white backdrop-blur" style={{ top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 4.75rem)' }}>
-      <Arrow deg={arrow} fill="#93c5fd" />
-      <div className="min-w-0 leading-tight">
-        <p className="text-sm font-bold">{place.icon} {place.name} · {Math.round(guide.remaining)} m</p>
-        <p className="text-[11px] opacity-90">{guide.text}</p>
-      </div>
-    </div>
+    <GuideCard
+      testId="goal-hud"
+      data={{ remaining: Math.round(guide.remaining) }}
+      arrow={arrow}
+      fill="#93c5fd"
+      short={`${place.icon} ${Math.round(guide.remaining)} m`}
+      title={`${place.icon} ${place.name} · ${Math.round(guide.remaining)} m`}
+      lines={[guide.text]}
+      news={`${goal} ${guide.text}`}
+      tint="bg-blue-900/60"
+    />
   )
 }
 
@@ -269,28 +258,15 @@ export function HomeHud() {
   const classes = attendableOn(day).some((s) => s.kind !== 'lecture')
   const inside = entered && CAMPUS_ZONES.has(zone)
   return (
-    <div
-      data-testid={inside ? 'class-hud' : 'home-hud'}
-      data-phase="none"
-      data-remaining={Math.round(guide.remaining)}
-      className="pointer-events-none absolute inset-x-0 mx-auto flex w-fit max-w-[44%] items-center gap-3 rounded-2xl bg-black/50 px-3 py-1.5 text-white backdrop-blur"
-      style={{ top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 4.75rem)' }}
-    >
-      <Arrow deg={arrow} fill="#86efac" />
-      <div className="min-w-0 leading-tight">
-        <p className="text-sm font-bold">{inside ? (classes ? 'No more classes today' : 'No more lectures today') : `Home · ${Math.round(guide.remaining)} m`}</p>
-        <p className="text-[11px] opacity-90">{guide.text}</p>
-        {inside && labs > 0 && <p className="text-[11px] opacity-70">The lab session on your timetable is not part of the game.</p>}
-      </div>
-    </div>
-  )
-}
-
-function Arrow({ deg, fill }: { deg: number; fill: string }) {
-  return (
-    <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0" style={{ transform: `rotate(${deg}deg)`, transition: 'transform 0.25s linear' }} aria-hidden>
-      <circle cx="20" cy="20" r="19" fill="rgba(255,255,255,0.14)" />
-      <path d="M20 5 L30 27 L20 22 L10 27 Z" fill={fill} stroke="#1f2937" strokeWidth="1.5" strokeLinejoin="round" />
-    </svg>
+    <GuideCard
+      testId={inside ? 'class-hud' : 'home-hud'}
+      data={{ phase: 'none', remaining: Math.round(guide.remaining) }}
+      arrow={arrow}
+      fill="#86efac"
+      short={`${Math.round(guide.remaining)} m`}
+      title={inside ? (classes ? 'No more classes today' : 'No more lectures today') : `Home · ${Math.round(guide.remaining)} m`}
+      lines={[guide.text, inside && labs > 0 && 'The lab session on your timetable is not part of the game.']}
+      news={`${inside} ${guide.text}`}
+    />
   )
 }

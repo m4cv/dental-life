@@ -600,7 +600,7 @@ const doStep = async (id, expectLabel, expectClock, { lockTest = false } = {}) =
   check(`${id}: the button is hidden while she is busy`, (await p4.getByTestId('btn-interact').count()) === 0)
   if (lockTest) {
     // the stick is locked while she acts: leaning on it for a second must not move her
-    const spot = { mirror: [5.15, -5.55], dress: [4.52, -3.72], brush: [6.27, -7.7], eat: [4.86, -7.66], pack: [2.6, -8.45] }[id]
+    const spot = { mirror: [4.72, -3.65], dress: [4.98, -5.48], brush: [6.27, -7.7], eat: [4.86, -7.66], pack: [2.6, -8.45] }[id]
     await stick4(0, -1)
     await p4.waitForTimeout(1000)
     await letGo()
@@ -647,13 +647,13 @@ check('the bedroom renders something different from the courtyard', (await diffS
 
 // ---- 1. the mirror, a few steps from the bed ----
 try {
-await walkTo(5.15, -5.35, { tol: 0.45, slow: true })
+await walkTo(4.7, -3.95, { tol: 0.4, slow: true })
 await doStep('mirror', 'Check mirror', '06:36', { lockTest: true })
 // first pictures out early, in case something later goes wrong
 printJpeg('sheet4a', (await contactSheet([shots4.bed, shots4.button, shots4.act].filter(Boolean), 2, 560)).toString('base64'))
 
 // ---- 2. get dressed, beside the wardrobe ----
-await route([[4.5, -4.8, { tol: 0.35 }], [4.5, -3.95, { tol: 0.4, slow: true }]])
+await route([[4.5, -4.6, { tol: 0.35 }], [4.85, -5.3, { tol: 0.4, slow: true }]])
 await doStep('dress', 'Put on your coat', '06:41')
 
 // ---- 3. through the bedroom door to the front door: it must stay shut until the routine is done ----

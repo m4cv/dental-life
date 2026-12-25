@@ -11,6 +11,7 @@ import { useLifeStore } from '@/state/useLifeStore'
 import { LAMPS } from '@/street/streetLayout'
 import { NORTH_LAMPS, SHAAB_LAMPS, UNI_LAMPS } from '@/streets/routeLayout'
 import { buildGrid, queryGrid } from '@/controls/spatial'
+import { Mountains } from '@/environment/Mountains'
 import { SkyLight } from '@/environment/SkyLight'
 import { CampusPeople } from '@/npcs/CampusPeople'
 import { Patients } from '@/npcs/Patients'
@@ -215,6 +216,7 @@ export function NeighbourhoodScene() {
   return (
     <>
       <SkyLight sun={SUN_OUTDOORS.offset} inside={() => roof.current} minutes={clock} />
+      <Mountains minutes={clock} />
       <hemisphereLight ref={fill} args={['#f3efe6', '#b9a98c', 0.35]} />
       <HomeLights outside={STREET_LIGHT} />
       <HomeMirrors />

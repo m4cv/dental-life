@@ -101,6 +101,21 @@ export const PAVING: Rect[] = [
   { x0: BOULEVARD.pavementE[0], x1: BOULEVARD.pavementE[1], z0: BOULEVARD.z0, z1: BOULEVARD.z1 },
 ]
 
+/**
+ * Between the road and the buildings lies an open strip where cars park, as on the satellite pictures: sand, a car park or tiles.
+ * The buildings of the east side stand 12 m back, with a tiled walk along the shops.
+ */
+export const FRONT_E = 12
+export type FrontKind = 'sand' | 'park' | 'tile'
+export interface Front {
+  kind: FrontKind
+  rect: Rect
+}
+export const FRONTS: Front[] = [
+  { kind: 'park', rect: { x0: BOULEVARD.x1, x1: BOULEVARD.x1 + FRONT_E - 2.4, z0: BOULEVARD.z0, z1: BOULEVARD.z1 } },
+  { kind: 'tile', rect: { x0: BOULEVARD.x1 + FRONT_E - 2.4, x1: BOULEVARD.x1 + FRONT_E, z0: BOULEVARD.z0, z1: BOULEVARD.z1 } },
+]
+
 /** Where the lane in front of the home meets Ninety Street (a pedestrian crossing is painted here). */
 export const CROSSING = { z0: 6.1, z1: 9.1 }
 
@@ -111,7 +126,7 @@ export const WORLD_BOUNDS: Bounds = { minX: -56, maxX: 124, minZ: -31, maxZ: 33.
  * A road-works barrier closes Ninety Street at its south end. (Until Stage 6 there was one at the north end
  * too; since Stage 7 the road goes on north to the roundabout and the university, see streets/routeLayout.ts.)
  */
-export const BARRIERS: Rect[] = [{ x0: BOULEVARD.x0, x1: BOULEVARD.x1, z0: 32.6, z1: 33.2 }]
+export const BARRIERS: Rect[] = [{ x0: BOULEVARD.x0, x1: BOULEVARD.x1 + FRONT_E, z0: 32.6, z1: 33.2 }]
 export const BARRIER_H = 1.1
 
 // ---------------------------------------------------------------------------------------------
@@ -119,7 +134,9 @@ export const BARRIER_H = 1.1
 // the same (and the tests can check it). Every lot is a solid block from the street line back.
 // ---------------------------------------------------------------------------------------------
 
-export type LotStyle = 'house' | 'lane' | 'shop' | 'closing'
+export type LotStyle = 'house' | 'lane' | 'shop' | 'closing' | 'flats'
+/** Buildings with a face of their own, after the satellite pictures (streets/landmarks.ts draws them). */
+export type LandmarkKind = 'hotel' | 'hospital' | 'college' | 'curved' | 'mall' | 'library' | 'hall' | 'mosque'
 
 export const FLOOR_H = 3.2
 export const SHOP_H = 4
@@ -143,6 +160,9 @@ export interface Lot {
   /** Door colour (lane buildings) or shutter colour (shops). */
   accent: number
   tank: boolean
+  kind?: LandmarkKind
+  /** What is written on it. */
+  name?: string
 }
 
 export interface Row {
@@ -189,7 +209,7 @@ function rows(): Row[] {
     [32.6, 70],
   ]
   west.forEach(([z0, z1], i) => out.push({ id: `blvd-w${i}`, rect: R(50, 64, z0, z1), axis: 'z', face: 'E', style: 'shop' }))
-  out.push({ id: 'blvd-e', rect: R(94, 124, -70, 70), axis: 'z', face: 'W', style: 'shop' })
+  out.push({ id: 'blvd-e', rect: R(BOULEVARD.x1 + FRONT_E, 124, -70, 70), axis: 'z', face: 'W', style: 'shop' })
   return out
 }
 
@@ -205,15 +225,16 @@ export function mulberry32(seed: number): () => number {
   }
 }
 
-const AVG_WIDTH: Record<LotStyle, number> = { house: 9, lane: 10, shop: 13, closing: 12 }
+const AVG_WIDTH: Record<LotStyle, number> = { house: 9, lane: 10, shop: 14, closing: 12, flats: 18 }
 const MIN_WIDTH = 6.5
 
 function pickFloors(style: LotStyle, r: number): number {
   const table: Record<LotStyle, number[]> = {
     house: [1, 1, 2, 2],
     lane: [1, 2, 2, 2, 3, 3, 3, 4, 4],
-    shop: [3, 3, 4, 4, 4, 5, 5, 6],
+    shop: [3, 4, 4, 5, 5, 5, 6, 7],
     closing: [3, 4, 4, 5],
+    flats: [4, 5, 5],
   }
   const t = table[style]
   return t[Math.min(t.length - 1, Math.floor(r * t.length))]
@@ -352,7 +373,7 @@ export function insideHome(x: number, z: number): boolean {
 export function zoneAt(x: number, z: number): ZoneId {
   if (insideHome(x, z)) return 'home'
   if (inRect({ x0: PLOT.x0, x1: PLOT.x1, z0: PLOT.z0, z1: PLOT.z1 }, x, z)) return 'yard'
-  if (x >= BOULEVARD.x0 && x <= BOULEVARD.x1) return 'boulevard'
+  if (x >= BOULEVARD.x0 && x <= BOULEVARD.x1 + FRONT_E) return 'boulevard'
   return 'lane'
 }
 

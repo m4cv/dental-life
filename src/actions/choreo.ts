@@ -3,7 +3,7 @@
 //
 // Directions of a hand are in her own frame: +x her left, +y up, +z the way she faces. `f` is where the fingers point and
 // `palm` where the palm looks; the thumb then points along f × palm for the right hand and palm × f for the left.
-import type { Spot } from '../home/homeLayout.ts'
+import { WARDROBE, type Spot } from '../home/homeLayout.ts'
 
 export type V3 = readonly [number, number, number]
 /** A place: in the world, in her own frame (from the floor between her feet), or measured from her mouth. */
@@ -75,8 +75,8 @@ export const BREAKFAST = { seat: { x: 4.3, z: -7.72 }, plate: [4.3, 0.77, -8.16]
 export const NOTEBOOK_AT: V3 = [3.06, 0.785, -8.27]
 export const BAG_AT: V3 = [3.03, 0.83, -8.63]
 /** Her lab coat on the wardrobe rail, and how far the sliding door goes. */
-export const COAT_AT: V3 = [4.56, 1.62, -3.12]
-export const WARDROBE_DOOR = { x: 4.6, z: -3.424, slide: 0.56 }
+export const COAT_AT: V3 = [WARDROBE.x + 0.04, 1.62, WARDROBE.z + 0.02]
+export const WARDROBE_DOOR = { x: WARDROBE.x, z: WARDROBE.z + 0.324, slide: -0.56 }
 export const DOOR_KNOB: V3 = [2.885, 1.05, 0.02]
 /** The clinic's counter (its floor is 45 cm up). */
 const F = 0.45
@@ -147,10 +147,10 @@ const dress: Script = {
   nod: [[0, 0], [0.62, 0], [0.7, 0.35], [0.88, 0.35], [0.95, 0]],
   L: [
     { p: 0, at: null },
-    { p: 0.09, at: { w: [4.81, 1.05, -3.47] }, f: [0, 0.35, 0.94], palm: [-0.6, 0, 0.8], curl: 0.3 },
-    { p: 0.18, at: { w: [5.0, 1.05, -3.47] }, f: [0.2, 0.35, 0.92], palm: [-0.6, 0, 0.8], curl: 0.3 },
-    { p: 0.3, at: { w: [4.68, 1.52, -3.26] }, f: HOLD_L, palm: [-0.8, 0, -0.55], curl: 0.35 },
-    { p: 0.35, at: { w: [4.68, 1.52, -3.26] }, f: HOLD_L, palm: [-0.8, 0, -0.55], curl: 0.9 },
+    { p: 0.09, at: { w: [WARDROBE.x - 0.21, 1.05, WARDROBE.z + 0.37] }, f: [0, 0.35, 0.94], palm: [-0.6, 0, 0.8], curl: 0.3 },
+    { p: 0.18, at: { w: [WARDROBE.x - 0.40, 1.05, WARDROBE.z + 0.37] }, f: [0.2, 0.35, 0.92], palm: [-0.6, 0, 0.8], curl: 0.3 },
+    { p: 0.3, at: { w: [WARDROBE.x - 0.08, 1.52, WARDROBE.z + 0.16] }, f: HOLD_L, palm: [-0.8, 0, -0.55], curl: 0.35 },
+    { p: 0.35, at: { w: [WARDROBE.x - 0.08, 1.52, WARDROBE.z + 0.16] }, f: HOLD_L, palm: [-0.8, 0, -0.55], curl: 0.9 },
     { p: 0.44, at: l(0.17, 1.3, 0.38), f: [-0.3, 0.5, 0.8], palm: [-0.8, 0, -0.55], curl: 0.9 },
     { p: 0.53, at: l(0.3, 1.32, 0.1), f: [0.3, 0.9, 0], palm: [-0.7, 0, -0.7], curl: 0.9 },
     { p: 0.58, at: l(0.36, 1.0, -0.1), f: [0.3, -0.9, -0.2], palm: RIGHT, curl: 0.3 },
@@ -162,8 +162,8 @@ const dress: Script = {
   R: [
     { p: 0, at: null },
     { p: 0.18, at: null },
-    { p: 0.3, at: { w: [4.44, 1.52, -3.26] }, f: HOLD_R, palm: [0.8, 0, -0.55], curl: 0.35 },
-    { p: 0.35, at: { w: [4.44, 1.52, -3.26] }, f: HOLD_R, palm: [0.8, 0, -0.55], curl: 0.9 },
+    { p: 0.3, at: { w: [WARDROBE.x + 0.16, 1.52, WARDROBE.z + 0.16] }, f: HOLD_R, palm: [0.8, 0, -0.55], curl: 0.35 },
+    { p: 0.35, at: { w: [WARDROBE.x + 0.16, 1.52, WARDROBE.z + 0.16] }, f: HOLD_R, palm: [0.8, 0, -0.55], curl: 0.9 },
     { p: 0.44, at: l(-0.17, 1.3, 0.38), f: [0.3, 0.5, 0.8], palm: [0.8, 0, -0.55], curl: 0.9 },
     { p: 0.53, at: l(-0.3, 1.32, 0.1), f: [-0.3, 0.9, 0], palm: [0.7, 0, -0.7], curl: 0.9 },
     { p: 0.58, at: l(-0.36, 1.0, -0.1), f: [-0.3, -0.9, -0.2], palm: LEFT, curl: 0.3 },

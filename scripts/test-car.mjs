@@ -203,7 +203,7 @@ const inside = (car) => carCirclePoints(car).some(([x, z]) => WORLD.some((c) => 
     t += 1 / 30
   }
   check('she drives from the parking place down the lane and across Ninety Street without ever being inside a wall', !clipped)
-  check('and the shops on the far side stop her', near(car.x, 94 - CAR.circleOffsets[3] - CAR.circleRadius, 0.4), `x ${f2(car.x)} z ${f2(car.z)}`)
+  check('and the shops on the far side stop her', near(car.x, 106 - CAR.circleOffsets[3] - CAR.circleRadius, 0.4), `x ${f2(car.x)} z ${f2(car.z)}`)
   check('the drive takes less than 20 seconds', (() => { const c = createCar(PARKED_CAR.x, PARKED_CAR.z, PARKED_CAR.heading); let tt = 0; while (c.x < 90 && tt < 40) { stepWorld(c, pursue(c, ...(c.x < 58 ? [c.x + 9, 7.6] : [120, 7.6]))); tt += 1 / 30 } return tt < 20 })())
 }
 {

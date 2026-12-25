@@ -271,6 +271,43 @@ def trousers(h, top_y=0.85, ankle_y=0.075, ease=0.010, bottom=0.075, n=28, seed=
     return np.concatenate(out_v), out_f
 
 
+def abaya_skirt(h, coat, top_y=0.60, hem=0.050, ease=0.022, flare=0.115, n=104, seed=11):
+    """The long part of her abaya, from under the coat down to the ankles, with soft folds. Returns v, faces."""
+    from mathutils import Vector
+    tree = bvh(*coat)
+    m = (coat[0][:, 1] < 0.56) & (np.abs(coat[0][:, 0]) < 0.3)
+    cz = coat[0][m, 2].mean()
+    ang = np.linspace(-np.pi, np.pi, n, endpoint=False)
+    dirs = np.stack([np.sin(ang), np.zeros(n), np.cos(ang)], 1)
+
+    def inner(y):
+        r = []
+        for d in dirs:
+            hit = tree.ray_cast(Vector((0, y, cz)), Vector(d), 0.6)
+            r.append(hit[3] if hit[0] is not None else np.nan)
+        r = np.array(r)
+        bad = np.isnan(r)
+        r[bad] = np.interp(np.where(bad)[0], np.where(~bad)[0], r[~bad], period=n)
+        return gaussian_filter1d(r, 1.5, mode='wrap') - ease
+
+    ph = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)
+    low = coat[0][m, 1].min() + 0.012
+    r_low = gaussian_filter1d(inner(low), 6, mode='wrap')
+    rows = np.r_[np.linspace(top_y, low, 6), np.linspace(low, hem, 22)[1:]]
+    out = []
+    for y in rows:
+        if y >= low - 1e-6:
+            r = inner(y)
+        else:
+            t = (low - y) / (low - hem)
+            fold = 0.017 * t ** 1.2 * (0.55 * np.cos(6 * ang + ph[0] + 0.7 * t) + 0.45 * np.cos(10 * ang + ph[1] - 0.9 * t) + 0.25 * np.cos(15 * ang + ph[2]))
+            r = r_low + flare * (low - y) * (0.8 + 0.2 * np.abs(np.cos(ang))) + fold
+        out.append(np.stack([np.sin(ang) * r, np.full(n, y), cz + np.cos(ang) * r], 1))
+    v, f = tube(np.array(out))
+    f = orient_out(v, f, np.array(out).mean(1), n)
+    return hem_in(v, f, 0.004, 0.012)
+
+
 def orient_out(v, f, centres, n):
     q = f[len(f) // 2]
     c = centres[q[0] // n]
@@ -339,9 +376,10 @@ def shoes(h, sole=0.022, ease=0.006):
     return (np.concatenate(V1), F1), (np.concatenate(V2), F2)
 
 
-def hijab(h, coat, face_c, seed=5, ease=0.009, open_w=0.0585, up=0.056, down=0.100, hem_front=-38, hem_back=-30, cols=112):
+def hijab(h, coat, face_c, seed=5, ease=0.009, open_w=0.0585, up=0.056, down=0.100, hem_front=-38, hem_back=-30, cols=112, outline=None):
     """A wrapped headscarf: a star-shaped shell about the head runs into one about the chest; the face window is cut
-    out and its edge rolled. face_c = middle between the eyes. Returns v, faces, rim curve."""
+    out and its edge rolled. face_c = middle between the eyes. Returns v, faces, rim curve.
+    outline = half of the window as (x, y) points from the peak on the forehead down to the chin, y from the eyes."""
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
     hv = h.v[:BODY]
@@ -412,12 +450,29 @@ def hijab(h, coat, face_c, seed=5, ease=0.009, open_w=0.0585, up=0.056, down=0.1
     Q[0] = Q[0].mean(0)
     v, f = tube(Q)
     f = orient_out(v, f, Q.mean(1) * [1, 0.999, 1], cols)
-    # ---- the face window: an egg, wider at the cheeks
+    # ---- the face window: an egg, wider at the cheeks, or the outline that was asked for
+    if outline is not None:
+        o = np.array(outline, float)
+        up, down, open_w = o[0, 1], -o[-1, 1], o[:, 0].max()
     cy = face_c[1] + (up - down) / 2
     hy = (up + down) / 2
+    if outline is not None:
+        s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(o, axis=0).T))]
+        fine = np.linspace(0, s_[-1], 400)
+        ox, oy = np.interp(fine, s_, o[:, 0]) / open_w, (np.interp(fine, s_, o[:, 1]) + face_c[1] - cy) / hy
+        oa, or_ = np.arctan2(oy, ox), np.hypot(ox, oy)
+        oa, or_ = np.r_[oa, np.pi - oa[::-1]], np.r_[or_, or_[::-1]]
+        oa = np.mod(oa + np.pi, 2 * np.pi) - np.pi
+        srt = np.argsort(oa)
+        aa = np.linspace(-np.pi, np.pi, 720, endpoint=False)
+        rr_ = gaussian_filter1d(np.interp(aa, oa[srt], or_[srt], period=2 * np.pi), 5, mode='wrap')
+        reach = lambda a: np.interp(a, aa, rr_, period=2 * np.pi)
 
     def rho(p):
         yy = (p[:, 1] - cy) / hy
+        if outline is not None:
+            xx = p[:, 0] / open_w
+            return np.hypot(xx, yy) / reach(np.arctan2(yy, xx)), None
         wid = open_w * (1.0 + 0.05 * yy - 0.10 * np.clip(-yy, 0, 1) ** 2)
         return np.hypot(p[:, 0] / wid, yy), wid
 
@@ -438,7 +493,11 @@ def hijab(h, coat, face_c, seed=5, ease=0.009, open_w=0.0585, up=0.056, down=0.1
     zz = gaussian_filter1d(v[l, 2], 3, mode='wrap')
     yy = np.sin(even)
     wid = open_w * (1.0 + 0.05 * yy - 0.10 * np.clip(-yy, 0, 1) ** 2)
-    v[l] = np.stack([np.cos(even) * wid, cy + yy * hy, zz], 1)
+    if outline is not None:
+        k_ = reach(even)
+        v[l] = np.stack([np.cos(even) * k_ * open_w, cy + yy * k_ * hy, zz], 1)
+    else:
+        v[l] = np.stack([np.cos(even) * wid, cy + yy * hy, zz], 1)
     pin = np.zeros(len(v))
     pin[l] = 1
     for lo in loops:
@@ -448,6 +507,25 @@ def hijab(h, coat, face_c, seed=5, ease=0.009, open_w=0.0585, up=0.056, down=0.1
     ro, _ = rho(v)
     near = (v[:, 2] > 0.03) & (ro < 1.5)
     v = laplace(v, f, 14, 0.5, keep=np.where(near, pin, 1.0))
+    if outline is not None:
+        # the edge lies on the skin instead of standing off it
+        skin_t = bvh(hv, body_faces(h))
+        ro, _ = rho(v)
+        for i in np.where((v[:, 2] > 0.02) & (ro < 1.45))[0]:
+            hit = skin_t.ray_cast(Vector((v[i, 0], v[i, 1], 0.4)), Vector((0, 0, -1)))
+            if hit[0] is not None:
+                want = np.clip(hit[0][2] + 0.0035, v[i, 2] - 0.024, v[i, 2] + 0.004)
+                v[i, 2] += (want - v[i, 2]) * smooth(1.45, 1.02, ro[i])
+        # under the chin it comes up to the jaw
+        for i in l:
+            if v[i, 1] < face_c[1] - 0.070 and abs(v[i, 0]) < 0.058:
+                hit = skin_t.ray_cast(Vector((v[i, 0], face_c[1] - 0.16, min(v[i, 2], 0.106))), Vector((0, 1, 0)))
+                if hit[0] is not None and hit[0][1] < face_c[1] - 0.060:
+                    k_ = smooth(0.056, 0.034, abs(v[i, 0]))
+                    v[i] = v[i] * (1 - k_) + k_ * np.array([v[i, 0], hit[0][1] - 0.001, min(v[i, 2], 0.106)])
+        v = laplace(v, f, 6, 0.5, keep=np.where((v[:, 2] > 0.02) & (ro < 1.6), pin, 1.0))
+        for _ in range(3):
+            v[l] = 0.25 * np.roll(v[l], 1, 0) + 0.5 * v[l] + 0.25 * np.roll(v[l], -1, 0)
     # ---- folds: they sweep round the face, under the chin and across the chest
     n = normals(v, f)
     ro, _ = rho(v)
@@ -463,8 +541,16 @@ def hijab(h, coat, face_c, seed=5, ease=0.009, open_w=0.0585, up=0.056, down=0.1
     back = smooth(0.0, -0.07, z)
     amp += back * low * 0.0038 * np.sin((y * 1.0 + 0.5 * np.abs(x)) * 120 + 2 * np.sin(6 * x))
     amp *= smooth(1.0, 1.25, ro) * 0.9 + 0.1
+    if outline is not None:
+        # pleats gathered at the temple, running back over the ear
+        side = smooth(0.045, 0.075, np.abs(x)) * smooth(-0.09, -0.02, z) * smooth(face_c[1] - 0.12, face_c[1] - 0.05, y) * smooth(face_c[1] + 0.085, face_c[1] + 0.03, y)
+        amp += side * 0.0024 * np.sin((z - 0.35 * (y - face_c[1])) * 330 + 1.2 * np.sin(y * 40))
     v = v + n * amp[:, None]
     v = push_out(v, cv, cf, 0.007)
+    if outline is not None:
+        fr_ = (v[:, 2] > 0.03) & (np.abs(v[:, 0]) < 0.0745) & (v[:, 1] > face_c[1] - 0.12)
+        for _ in range(3):
+            v[fr_] = push_out(v[fr_], hv, body_faces(h), 0.0032)
     v, f = hem_in(v, f, 0.0035, 0.010)
     return v, f, v[l]
 

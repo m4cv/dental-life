@@ -22,7 +22,7 @@ const REST: Partial<Record<PropId, Pose>> = {
   cup: { pos: new Vector3(...BREAKFAST.cup), rot: quat(0, 2.6, 0) },
   notebook: { pos: new Vector3(...NOTEBOOK_AT), rot: quat(0, 0.12, 0) },
   bag: { pos: new Vector3(...BAG_AT), rot: quat(0, Math.PI, 0) },
-  coat: { pos: new Vector3(...COAT_AT), rot: quat(0, Math.PI / 2 - 0.45, 0) },
+  coat: { pos: new Vector3(...COAT_AT), rot: quat(0, (3 * Math.PI) / 2 - 0.45, 0) },
 }
 /** How a thing lies in a hand: its place from the grip and its turn, in the hand's own frame (left; mirrored for the right). */
 const HELD: Partial<Record<PropId, { pos: [number, number, number]; rot: Quaternion }>> = {
@@ -48,7 +48,7 @@ const TIP: ReadonlySet<PropId> = new Set(['bread', 'notebook', 'pen', 'mask', 'g
 const LEFT_OUT: Partial<Record<PropId, 'eat' | 'pack' | 'dress' | 'always'>> = { toothbrush: 'always', cup: 'always', bread: 'eat', notebook: 'pack', bag: 'pack', coat: 'dress' }
 
 /** The dress she wears at home, before the lab coat: the same cut in sage green. */
-const HOME_DRESS = '#93ad9d'
+const HOME_DRESS = '#e3a4b2'
 
 export interface Performer {
   /** The loose things; belongs in the scene, not on her. */

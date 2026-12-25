@@ -8,15 +8,18 @@
 // each chunk is its own set of merged meshes with its own bounding sphere, which lets three.js skip what
 // is behind her or too far away to matter (the fog hides it anyway) instead of drawing the whole route
 // every frame. The materials are shared by all chunks.
-import { Group, Material } from 'three'
+import { Group } from 'three'
 import { Batch, disposeGroup, type V3 } from '../home/sceneBuilder.ts'
-import { Y_PAINT, Y_ROAD, building, cx, cz, lamp, materials, palm, std, sx, sz, tex, type Mats } from '../street/buildStreet.ts'
-import { BOULEVARD, LAMP_R } from '../street/streetLayout.ts'
+import { Y_PAINT, Y_ROAD, building, cx, cz, disposeMaterials, lamp, materials, palm, std, sx, sz, tex, type Mats } from '../street/buildStreet.ts'
+import { BOULEVARD, LAMP_R, type Rect } from '../street/streetLayout.ts'
 import {
-  ISLAND, NORTH, NORTH_LAMPS, NORTH_PALMS, PLAZA, ROUTE_ASPHALT, ROUTE_LOTS, ROUTE_PAVING, SHAAB, SHAAB_LAMPS, SHAAB_PALMS, UNI, UNI_BOOTH, UNI_BOOTH_H,
+  GANTRIES, GANTRY_POSTS, GARDEN, GARDEN_FENCE, INMA_WALLS, INMA_WALL_H, ROUTE_FRONTS, SIDE_STREETS, VERGE, ZEBRAS, ISLAND, NORTH, NORTH_LAMPS, NORTH_PALMS, PLAZA, ROUTE_ASPHALT, ROUTE_LOTS, ROUTE_PAVING, SHAAB, SHAAB_LAMPS, SHAAB_PALMS, UNI, UNI_BOOTH, UNI_BOOTH_H,
   UNI_CANOPY, UNI_CANOPY_POLES, UNI_FLOOR, UNI_LAMPS, UNI_PALMS, UNI_PILLARS, UNI_SIGN, UNI_STEPS, UNI_WALLS,
 } from './routeLayout.ts'
 import { UNI_STEP_WALLS } from '../university/uniLayout.ts'
+import { bush, frontage, gantry, garden, kerb, tree } from './aden.ts'
+import { flowerIsland } from './adenTextures.ts'
+import { buildParked } from './parkedCars.ts'
 import { uniSignTexture } from './routeTextures.ts'
 
 export interface Route {
@@ -28,7 +31,7 @@ function routeMaterials() {
   return {
     ...materials(),
     sand: std('#cdbb94', 1),
-    grass: std('#5d8a45', 1),
+    flower: tex(flowerIsland(), 1),
     kerb: std('#e2d8c0', 0.9),
     uniSign: tex(uniSignTexture(), 0.6),
     uniBlue: std('#2b4f98', 0.8),
@@ -89,6 +92,18 @@ function roads(c: Chunks, m: RouteMats): void {
   const dashed = [w0 + (w1 - w0) / 3, w0 + (2 * (w1 - w0)) / 3, e0 + (e1 - e0) / 3, e0 + (2 * (e1 - e0)) / 3]
   for (let z = NORTH.z1 - 2; z - 2.2 > NORTH.z0 + 4; z -= 6) for (const x of dashed) c.at(x, z).box(m.white, [0.12, 0.012, 2.2], [x, Y_PAINT, z - 1.1], undefined, false)
 
+  // zebra crossings, painted kerbs, the open strips in front of the shops
+  for (const zc of ZEBRAS) for (const [p, q] of [BOULEVARD.carriageW, BOULEVARD.carriageE]) for (let x = p + 0.5; x < q - 0.3; x += 1) c.at(x, zc).box(m.white, [0.5, 0.012, 3], [x, Y_PAINT + 0.002, zc], undefined, false)
+  const at = (x: number, z: number) => c.at(x, z)
+  const crossings = ZEBRAS.map((z): [number, number] => [z - 2, z + 2])
+  const mouths = (s: 'W' | 'E') => SIDE_STREETS.filter((q) => q.side === s).map((q): [number, number] => [q.rect.z0 - 0.5, q.rect.z1 + 0.5])
+  kerb(at, m.aden, 'z', w0 - 0.1, NORTH.z0, NORTH.z1, [...crossings, ...mouths('W')])
+  kerb(at, m.aden, 'z', e1 + 0.1, NORTH.z0, NORTH.z1, [...crossings, ...mouths('E')])
+  for (const x of [w1 + 0.1, e0 - 0.1]) kerb(at, m.aden, 'z', x, NORTH.z0, NORTH.z1, crossings)
+  kerb(at, m.aden, 'x', SHAAB.z0 - 0.1, SHAAB.x0, SHAAB.x1, [[UNI.gate.x0 - 1.5, UNI.gate.x1 + 1.5], [-178, -174]])
+  kerb(at, m.aden, 'x', SHAAB.z1 + 0.1, SHAAB.x0, SHAAB.x1, [[-178, -174]])
+  for (const f of ROUTE_FRONTS) frontage(at, m.aden, m.white, f, Y_ROAD)
+
   // the roundabout: a white line round the kerb of the island
   c.at(ISLAND.x, ISLAND.z).torus(m.white, ISLAND.r + 0.55, 0.06, [ISLAND.x, Y_PAINT + 0.004, ISLAND.z], [Math.PI / 2, 0, 0])
   // …and a stop line across each of the two lanes that enter it from the south
@@ -110,14 +125,19 @@ function roads(c: Chunks, m: RouteMats): void {
 
 function island(c: Chunks, m: RouteMats): void {
   const b = c.at(ISLAND.x, ISLAND.z)
-  b.cyl(m.kerb, ISLAND.r, ISLAND.r, ISLAND.h, [ISLAND.x, ISLAND.h / 2 - 0.04, ISLAND.z], 36)
-  b.cyl(m.grass, ISLAND.r - 0.4, ISLAND.r - 0.4, 0.04, [ISLAND.x, ISLAND.h - 0.04 + 0.02, ISLAND.z], 36, undefined, false)
-  // a tall double lamp in the middle and a ring of palms
-  lamp(b, m, ISLAND.x, ISLAND.z)
+  b.tiled(m.aden.kerb, ISLAND.r, ISLAND.r, ISLAND.h, [ISLAND.x, ISLAND.h / 2 - 0.04, ISLAND.z], 40, [24, 1])
+  b.cyl(m.flower, ISLAND.r, ISLAND.r, 0.02, [ISLAND.x, ISLAND.h - 0.05, ISLAND.z], 40, undefined, false)
+  // the hedges of the flower stand up from the drawing, a white monument in the middle
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + 0.2
-    palm(b, m, ISLAND.x + Math.sin(a) * 4.6, ISLAND.z + Math.cos(a) * 4.6, 4.8 + (i % 3) * 0.6)
+    for (let k = 0; k < 5; k++) {
+      const a = (i / 8) * Math.PI * 2 - 0.1 - Math.sin((k / 4) * Math.PI) * 0.42
+      const r = 1.9 + k * 1.1
+      bush(b, m.plants, ISLAND.x + Math.cos(a) * r, ISLAND.z + Math.sin(a) * r, 0.62)
+    }
   }
+  b.cyl(m.aden.cream, 1.5, 1.7, 0.7, [ISLAND.x, ISLAND.h + 0.3, ISLAND.z], 8)
+  b.cyl(m.aden.white, 0.16, 0.95, 5.2, [ISLAND.x, ISLAND.h + 3.2, ISLAND.z], 4)
+  b.sphere(m.aden.dome, 0.42, [ISLAND.x, ISLAND.h + 6, ISLAND.z], 14)
 }
 
 /** A lamp with one arm that reaches over the road (the median ones have two). */
@@ -134,6 +154,42 @@ function props(c: Chunks, m: RouteMats): void {
   for (const p of NORTH_PALMS) palm(c.at(p.x, p.z), m, p.x, p.z, p.h)
   for (const p of SHAAB_PALMS) palm(c.at(p.x, p.z), m, p.x, p.z, p.h)
   for (const l of SHAAB_LAMPS) armLamp(c.at(l.x, l.z), m, l.x, l.z, 2.8)
+  // low planting between the lamps and palms of the median
+  for (const p of [...NORTH_LAMPS, ...NORTH_PALMS]) {
+    for (const d of [3, 6]) if (ZEBRAS.every((z) => Math.abs(p.z + d - z) > 3)) bush(c.at(p.x, p.z + d), m.plants, p.x, p.z + d, 0.5)
+  }
+  for (const g of GANTRIES) gantry(c.at(79, g.z), m.aden, GANTRY_POSTS[0], GANTRY_POSTS[1], g.z, g.text, (BOULEVARD.median[0] + BOULEVARD.median[1]) / 2)
+  garden(c.at(49, -100), m.aden, m.plants, GARDEN, GARDEN_FENCE, Y_ROAD)
+}
+
+/** Inma: garden walls between the blocks of flats, trees and bushes on the sandy verge in front of them. */
+function inma(c: Chunks, m: RouteMats): void {
+  const wall = (r: Rect) => {
+    const b = c.at(cx(r), cz(r))
+    b.facadeBox(m.wall, [sx(r), INMA_WALL_H, sz(r)], [cx(r), INMA_WALL_H / 2, cz(r)], 3, INMA_WALL_H)
+    b.box(m.cap, [sx(r), 0.09, sz(r) + 0.06], [cx(r), INMA_WALL_H + 0.045, cz(r)])
+    b.box(m.aden.dark, [1.1, 1.9, sz(r) + 0.05], [cx(r), 0.95, cz(r)], undefined, false)
+  }
+  INMA_WALLS.forEach(wall)
+  const verge = (x0: number, x1: number, z0: number, z1: number) => {
+    for (let x = x0; x < x1 - 0.01; x += 55) {
+      const e = Math.min(x1, x + 55)
+      c.at((x + e) / 2, z0).plane(m.aden.sandy, e - x, z1 - z0, [(x + e) / 2, Y_ROAD, (z0 + z1) / 2], FLAT, [(e - x) / 6, (z1 - z0) / 6])
+    }
+  }
+  const north = SHAAB.pavN[0]
+  const south = SHAAB.pavS[1]
+  verge(SHAAB.x0, UNI.compound.x0, north - VERGE, north)
+  verge(UNI.compound.x1, SHAAB.x1 - 6, north - VERGE, north)
+  verge(SHAAB.x0, 28, south, south + VERGE)
+  INMA_WALLS.forEach((r, i) => {
+    const s = r.z0 < SHAAB.z0 ? 1 : -1
+    const z = s > 0 ? r.z1 + 1.4 : r.z0 - 1.4
+    const x = cx(r)
+    if (i % 3 !== 2) tree(c.at(x, z), m.plants, x + 2, z, 3.9 + (i % 4) * 0.35)
+    else palm(c.at(x, z), m, x + 2, z, 5)
+    bush(c.at(x, z), m.plants, x - 1.8, z, 0.6)
+  })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -199,15 +255,18 @@ export function buildRoute(): Route {
   island(c, m)
   for (const lot of ROUTE_LOTS) building(c.at(cx(lot.rect), cz(lot.rect)), m, lot)
   props(c, m)
+  inma(c, m)
   university(c, m)
   const group = c.build()
-  const all: Material[] = []
-  for (const v of Object.values(m)) for (const x of Array.isArray(v) ? v : v instanceof Material ? [v] : Object.values(v)) all.push(x as Material)
+  const parked = buildParked(Y_ROAD)
+  group.add(parked.group)
   return {
     group,
     dispose: () => {
+      group.remove(parked.group)
+      parked.dispose()
       disposeGroup(group)
-      for (const x of all) x.dispose()
+      disposeMaterials(m)
     },
   }
 }

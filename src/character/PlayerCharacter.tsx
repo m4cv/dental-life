@@ -22,6 +22,8 @@ export interface PlayerCharacterProps {
   gesture?: { current: Gesture | null }
   /** The game itself: actions are played out with real things (actions/), and the morning starts in her house dress. */
   acting?: boolean
+  /** Holds the smile at 0..1 (the character inspector). */
+  smile?: number | null
 }
 
 /** What the hands do in a gesture: how far the palms turn down (0 = facing each other, 1 = down) and how closed the fingers are (0 = relaxed, 1 = a fist), and how far the forearms turn in toward the middle (rad). */
@@ -95,11 +97,11 @@ export function applyPose(m: CharacterModel, pose: Pose, hands: PoseHands, time:
   const morph = m.face.morphTargetInfluences
   if (morph) {
     morph[0] = Math.min(Math.max(pose.blink, 0), 1)
-    morph[1] = 0.12 + 0.08 * Math.sin(time * 0.31)
+    morph[1] = Math.min(Math.max(pose.smile, 0), 1)
   }
 }
 
-function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture, acting = false }: PlayerCharacterProps) {
+function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture, acting = false, smile = null }: PlayerCharacterProps) {
   const gltf = usePlayerGltf()
   const model = useMemo(() => createCharacterModel(gltf), [gltf])
   const pose = useMemo(() => createPose(), [])
@@ -151,6 +153,7 @@ function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture, acting =
     h.curlR = smooth(h.curlR, goal?.curlR ?? 0.55 * running, 9, dt)
     h.inL = smooth(h.inL, goal?.inL ?? 0.25 * running, 9, dt)
     h.inR = smooth(h.inR, goal?.inR ?? 0.25 * running, 9, dt)
+    if (smile !== null) pose.smile = smile
     applyPose(model, pose, h, st.time)
     for (const mesh of model.seated) if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = st.sat
     if (root.current) performer.update(root.current, st.time, dt)

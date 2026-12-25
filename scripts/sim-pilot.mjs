@@ -20,9 +20,9 @@ const WORLD = buildGrid([...HOME_COLLIDERS, ...STREET_COLLIDERS], WORLD_BOUNDS, 
 // the routes of scripts/smoke-test.mjs: [start, [[x, z, opts], ...], grid, run?]
 const T = (o) => ({ tol: 0.25, ...o })
 const ROUTES = {
-  'bed → mirror': [[4.55, -4.7], [[5.15, -5.35, T({ tol: 0.45, slow: true })]], SHUT],
-  'mirror → wardrobe': [[5.15, -5.55], [[4.5, -4.8, T({ tol: 0.35 })], [4.5, -3.95, T({ tol: 0.4, slow: true })]], SHUT],
-  'wardrobe → front door': [[4.5, -3.75], [[3.9, -4.9, T({ tol: 0.3 })], [3.0, -4.9, T({ tol: 0.3 })], [2.55, -4.5, T()], [2.55, -2.3, T()], [2.5, -1.15, T({ tol: 0.4 })]], SHUT],
+  'bed → mirror': [[4.55, -4.7], [[4.7, -3.95, T({ tol: 0.4, slow: true })]], SHUT],
+  'mirror → wardrobe': [[4.72, -3.65], [[4.5, -4.6, T({ tol: 0.35 })], [4.85, -5.3, T({ tol: 0.4, slow: true })]], SHUT],
+  'wardrobe → front door': [[4.98, -5.45], [[3.9, -4.9, T({ tol: 0.3 })], [3.0, -4.9, T({ tol: 0.3 })], [2.55, -4.5, T()], [2.55, -2.3, T()], [2.5, -1.15, T({ tol: 0.4 })]], SHUT],
   'door → notebook': [[2.5, -1.2], [[2.55, -2.4, T({ tol: 0.35 })], [2.55, -4.9, T({ tol: 0.35 })], [2.75, -6.1, T({ tol: 0.3 })], [2.7, -6.95, T({ tol: 0.3 })], [2.45, -7.2, T({ tol: 0.3 })], [2.45, -8.2, T({ tol: 0.3, slow: true })]], SHUT],
   'notebook → breakfast': [[2.45, -8.45], [[2.5, -7.5, T({ tol: 0.3 })], [3.6, -7.0, T({ tol: 0.3 })], [4.95, -7.0, T({ tol: 0.3 })], [4.95, -8.1, T({ tol: 0.3, slow: true })]], SHUT],
   'breakfast → bathroom': [[4.95, -8.45], [[5.0, -7.95, T({ tol: 0.3 })], [5.9, -7.95, T({ tol: 0.3, slow: true })]], SHUT],

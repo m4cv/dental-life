@@ -21,7 +21,7 @@ export interface CharacterModel {
   face: SkinnedMesh
   mask: Object3D
   gloves: { L: Object3D; R: Object3D }
-  /** A part by name: cloth, coat, strap, bag, skin, eyes, mask, gloveL, gloveR. */
+  /** A part by name: cloth, coat, pins, strap, bag, skin, eyes, mask, gloveL, gloveR. */
   part: (name: string) => SkinnedMesh
   /** Everything with the seated shape (morph 0): the coat and what is sewn on it, the strap. */
   seated: SkinnedMesh[]
@@ -67,8 +67,14 @@ export function createCharacterModel(gltf: GLTF): CharacterModel {
   const coat = mesh('coat')
   const coatMaterial = (coat.material as MeshStandardMaterial).clone()
   coat.material = coatMaterial
+  // the badges belong to the white coat, not to the dress she wears at home
+  const pins = meshes.get('pins')
+  const coatColor = (c: string) => {
+    coatMaterial.color.set(c)
+    if (pins) pins.visible = coat.visible && c === '#ffffff'
+  }
   mask.visible = false
   gloves.L.visible = false
   gloves.R.visible = false
-  return { root, bone, hipY: bone('hips').position.y, face: mesh('skin'), mask, gloves, part: mesh, seated: [coat, mesh('strap')], coatColor: (c) => void coatMaterial.color.set(c) }
+  return { root, bone, hipY: bone('hips').position.y, face: mesh('skin'), mask, gloves, part: mesh, seated: [coat, mesh('strap'), ...(pins ? [pins] : [])], coatColor }
 }

@@ -5,7 +5,7 @@ import { buildGrid, colliderExtent, queryGrid } from '../src/controls/spatial.ts
 import { spawnFromQuery } from '../src/home/spawn.ts'
 import { CAMERA_ONLY_COLLIDERS, CEILING_Y, FRONT_DOOR, FRONT_DOOR_COLLIDER, HOME_COLLIDERS, HOME_SPAWN, PORCH, ROOMS, WALLS } from '../src/home/homeLayout.ts'
 import {
-  ASPHALT, BARRIERS, BINS, BOULEVARD, FLOOR_H, GATE, HOUSE_RECTS, LAMPS, LANES, LOTS, PALMS, PARAPET_LINES, PARAPET_H, PAVING, PLOT, PLOT_WALLS,
+  FRONTS, FRONT_E, ASPHALT, BARRIERS, BINS, BOULEVARD, FLOOR_H, GATE, HOUSE_RECTS, LAMPS, LANES, LOTS, PALMS, PARAPET_LINES, PARAPET_H, PAVING, PLOT, PLOT_WALLS,
   STREET_COLLIDERS, TINT_COUNT, WORLD_BOUNDS, ZONE_NAMES, insideHome, mulberry32, zoneAt,
 } from '../src/street/streetLayout.ts'
 
@@ -46,7 +46,8 @@ check('road surface pieces do not overlap (nothing flickers where roads meet)', 
 {
   const faces = (l) => {
     const r = l.rect
-    return roads.some((q) => {
+    // the open strips beside Ninety Street count as its edge: cars park there, in front of the shops
+    return [...roads, ...FRONTS.map((f) => f.rect)].some((q) => {
       if (l.face === 'N') return Math.abs(q.z1 - r.z0) < EPS && Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0) > 0.5
       if (l.face === 'S') return Math.abs(q.z0 - r.z1) < EPS && Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0) > 0.5
       if (l.face === 'E') return Math.abs(q.x0 - r.x1) < EPS && Math.min(q.z1, r.z1) - Math.max(q.z0, r.z0) > 0.5
@@ -57,7 +58,7 @@ check('road surface pieces do not overlap (nothing flickers where roads meet)', 
   check('every building faces a road on the side it says it faces', bad.length === 0, bad.map((l) => l.id).join(', '))
 }
 check('heights follow floors (ground floor + 3.2 m per further floor)', LOTS.every((l) => Math.abs(l.height - (l.groundH + (l.floors - 1) * FLOOR_H)) < 1e-9))
-check('shops are three to six floors, the low houses beside the home one or two', LOTS.filter((l) => l.style === 'shop').every((l) => l.floors >= 3 && l.floors <= 6) && LOTS.filter((l) => l.style === 'house').every((l) => l.floors <= 2))
+check('shops are three to seven floors, the low houses beside the home one or two', LOTS.filter((l) => l.style === 'shop').every((l) => l.floors >= 3 && l.floors <= 7) && LOTS.filter((l) => l.style === 'house').every((l) => l.floors <= 2))
 check('the skyline varies (at least five different heights and six of seven paint colours)', new Set(LOTS.map((l) => l.height.toFixed(1))).size >= 5 && new Set(LOTS.map((l) => l.tint)).size >= Math.min(6, TINT_COUNT))
 check('lots are wide enough to read as buildings', LOTS.every((l) => Math.min(l.rect.x1 - l.rect.x0, l.rect.z1 - l.rect.z0) >= 6.4))
 
@@ -67,7 +68,9 @@ check('Ninety Street is 30 m wide and its parts meet exactly', (() => {
   return b.x1 - b.x0 === 30 && b.pavementW[1] === b.carriageW[0] && b.carriageW[1] === b.median[0] && b.median[1] === b.carriageE[0] && b.carriageE[1] === b.pavementE[0] && b.pavementE[1] === b.x1
 })())
 check('the lanes are six metres wide and meet the pavement of Ninety Street', LANES.filter((l) => !l.id.startsWith('cross')).every((l) => Math.abs(l.rect.z1 - l.rect.z0 - 6) < EPS && l.rect.x1 === BOULEVARD.x0))
-check('the road-works barrier closes the south end of Ninety Street edge to edge (the north end is open since Stage 7)', BARRIERS.length === 1 && BARRIERS.every((b) => b.x0 === BOULEVARD.x0 && b.x1 === BOULEVARD.x1 && b.z0 > 30))
+check('the road-works barrier closes the south end of Ninety Street edge to edge (the north end is open since Stage 7)', BARRIERS.length === 1 && BARRIERS.every((b) => b.x0 === BOULEVARD.x0 && b.x1 === BOULEVARD.x1 + FRONT_E && b.z0 > 30))
+
+check('the open strips lie between the road and the shops and touch neither road, pavement nor building', FRONTS.every((f) => roads.every((r) => !overlap(f.rect, r)) && LOTS.every((l) => !overlap(f.rect, l.rect))))
 
 // ---- the plot and the house -----------------------------------------------------------------------
 check('the house rectangles do not overlap each other', HOUSE_RECTS.every((a, i) => HOUSE_RECTS.every((b, j) => i >= j || !overlap(a, b))))

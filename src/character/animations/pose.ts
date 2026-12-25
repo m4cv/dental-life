@@ -62,6 +62,8 @@ export interface Pose {
   headRoll: number
   /** 0 = eyes open, 1 = closed. */
   blink: number
+  /** 0 = her calm face (a closed, gentle smile), 1 = the wide smile that shows her teeth. */
+  smile: number
   /** Coat hem swing, forward positive (rad). */
   skirtPitch: number
   skirtRoll: number
@@ -87,6 +89,7 @@ export function createPose(): Pose {
     headYaw: 0,
     headRoll: 0,
     blink: 0,
+    smile: 0,
     skirtPitch: 0,
     skirtRoll: 0,
     skirtFlare: 1,
@@ -219,6 +222,15 @@ export function advancePhase(phase: number, speed: number, dt: number): number {
   return next < 0 ? next + TAU : next
 }
 
+/** Every dozen seconds or so she breaks into a wide smile for a moment when she stands still. Returns 0..1. */
+export function smileAmount(time: number, still: number): number {
+  const t = (time + 8) % 13
+  const rise = Math.min(Math.max(t / 0.5, 0), 1)
+  const fall = Math.min(Math.max((3.6 - t) / 0.8, 0), 1)
+  const w = Math.min(rise, fall)
+  return 0.03 + 0.03 * Math.sin(time * 0.31) + 0.85 * still * w * w * (3 - 2 * w)
+}
+
 /** Deterministic blink: roughly every 3–5 seconds, lasting ~0.18 s. Returns 0..1. */
 export function blinkAmount(time: number): number {
   const period = 3.6
@@ -305,6 +317,7 @@ export function solvePose(pose: Pose, speed: number, phase: number, time: number
   pose.headPitch = -0.9 * lean + idleW * 0.03 * Math.sin(time * 0.53 + 1)
   pose.headRoll = -0.8 * pose.torsoRoll
   pose.blink = blinkAmount(time)
+  pose.smile = smileAmount(time, idleW)
 
   // Coat hem: flare and tilt so the leading knee never pokes through the fabric.
   const maxFwd = Math.max(pose.legL.thigh, pose.legR.thigh, 0)
