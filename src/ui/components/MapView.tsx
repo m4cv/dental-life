@@ -3,7 +3,7 @@ import { MAP_PLACES, lineTo, type GoalId, type MapPlace } from '@/map/places'
 import { useMapStore } from '@/state/useMapStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { ASPHALT, HOUSE_RECTS, LOTS, PALMS, PAVING, PLOT, type Rect } from '@/street/streetLayout'
-import { ISLAND, ROUTE_ASPHALT, ROUTE_LOTS, ROUTE_PAVING, UNI } from '@/streets/routeLayout'
+import { GARDEN, ISLAND, ROUTE_ASPHALT, ROUTE_LOTS, ROUTE_PAVING, UNI } from '@/streets/routeLayout'
 import { CLINIC, UNI_BLOCKS, UNI_LAWNS, UNI_MAIN } from '@/university/uniLayout'
 import { rigOrder } from '@/world/rigOrder'
 
@@ -51,6 +51,7 @@ export function MapView() {
       g.lineWidth = 1
       g.strokeRect(X(l.rect.x0), Y(l.rect.z0), (l.rect.x1 - l.rect.x0) * zoom, (l.rect.z1 - l.rect.z0) * zoom)
     }
+    box(GARDEN.rect, '#9cc58a')
     box({ x0: PLOT.x0, x1: PLOT.x1, z0: PLOT.z0, z1: PLOT.z1 }, '#e5cfa8')
     for (const r of HOUSE_RECTS) box(r, '#c9715d')
     box(UNI.compound, '#dfe6d2')
@@ -58,6 +59,14 @@ export function MapView() {
     for (const b of UNI_BLOCKS) box(b.rect, '#7f9cc4')
     box(UNI_MAIN, '#5f82b5')
     box(CLINIC, '#4aa3a8')
+    // the names of the big buildings, as on a real map
+    if (zoom > 1.8) {
+      g.fillStyle = '#5b4a2c'
+      g.font = 'bold 11px "Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      for (const l of ROUTE_LOTS) if (l.name) g.fillText(l.name, X((l.rect.x0 + l.rect.x1) / 2), Y((l.rect.z0 + l.rect.z1) / 2))
+    }
     g.fillStyle = '#7fae6e'
     if (zoom > 1.2) for (const p of PALMS) {
       g.beginPath()
