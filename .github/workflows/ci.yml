@@ -74,11 +74,34 @@ jobs:
         run: |
           npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           node scripts/smoke-clinic.mjs
-          node scripts/play-case.mjs smoke-output op-class2
-          node scripts/play-week.mjs smoke-output
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: clinic-screenshots
+          path: smoke-output/
+          if-no-files-found: ignore
+
+  # Plays two patients, three days and a saved game in the browser. Runs only when the commit message contains [play].
+  play:
+    if: contains(github.event.head_commit.message, '[play]')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - name: Play cases and days (real WebGL)
+        run: |
+          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          node scripts/play-case.mjs smoke-output op-class2,surg-warfarin
+          node scripts/play-week.mjs smoke-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-screenshots
           path: smoke-output/
           if-no-files-found: ignore

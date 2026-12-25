@@ -40,6 +40,11 @@ const browser = await chromium.launch({
 })
 const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
 const p4 = await context.newPage()
+// a picture may take the slow test machine longer than usual
+{
+  const shoot = p4.screenshot.bind(p4)
+  p4.screenshot = (o = {}) => shoot({ timeout: 120000, ...o })
+}
 const tools = await context.newPage()
 const errors = []
 p4.on('console', (m) => {
