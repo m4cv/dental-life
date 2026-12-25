@@ -113,6 +113,29 @@
   opacity: 1;
 }
 
+/* ---------- with the photograph: a wider, lower box, so that she is large ---------- */
+.gift-photo .gift-box {
+  height: calc(var(--box) * 0.73);
+}
+.gift-photo .gift-lid {
+  bottom: calc(var(--box) * 0.33);
+}
+.gift-photo .gift-window {
+  left: 8%;
+  width: 84%;
+  bottom: calc(var(--box) * 0.418);
+  height: calc(var(--box) * 0.8);
+}
+.gift-photo .gift-window img {
+  width: 100%;
+}
+.gift-photo[data-open='true'] .gift-box {
+  height: calc(var(--box) * 1.2);
+}
+.gift-photo[data-open='true'] .gift-window img {
+  transform: translate(-50%, 1%);
+}
+
 /* ---------- the letter ---------- */
 .gift-letter {
   margin: 0.7rem 0 0.9rem;
@@ -203,6 +226,16 @@
   .gift[data-open='true'] .gift-box { --box: 19vh; }
   .gift h1 { font-size: 1.9rem; line-height: 1.25; }
   .gift-letter { padding: 0.6rem 0.95rem; max-height: 50vh; font-size: 0.95rem; line-height: 1.55; margin: 0.5rem 0 0.7rem; }
+}
+
+@media (orientation: landscape) {
+  .gift-photo[data-open='true'] .gift-box { --box: min(24rem, 74vmin, 36vw); }
+}
+@media (orientation: portrait) {
+  .gift-photo[data-open='true'] .gift-box { --box: min(22rem, 76vw, 33vh); }
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  .gift-photo[data-open='true'] .gift-box { --box: 26vh; }
 }
 
 @keyframes gift-drift {

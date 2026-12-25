@@ -4,6 +4,7 @@ import '@fontsource/tajawal/arabic-500.css'
 import '@fontsource/tajawal/arabic-700.css'
 import { play, setVolume, unlock } from '@/audio/sound'
 import { useSettings } from '@/state/useSettings'
+import { useSealedPicture } from './sealed'
 import student from './student.webp'
 import './gift.css'
 
@@ -34,6 +35,10 @@ const FALLING = Array.from({ length: 22 }, (_, i) => ({
 /** The first thing anyone sees who opens the link: a wrapped gift. A tap lifts the lid, she looks out of the box, and the letter opens. */
 export function GiftScreen({ onDone }: { onDone: () => void }) {
   const [open, setOpen] = useState(false)
+  const picture = useSealedPicture()
+  const photo = picture !== 'none'
+  /** The box is lower when the photograph is in it: the picture gets the room. */
+  const h = photo ? 88 : 118
   const unwrap = () => {
     if (open) return
     // browsers allow sound only after a tap
@@ -43,7 +48,7 @@ export function GiftScreen({ onDone }: { onDone: () => void }) {
     setOpen(true)
   }
   return (
-    <main dir="rtl" lang="ar" data-testid="gift" data-open={open} className="gift safe-x safe-y" onClick={unwrap}>
+    <main dir="rtl" lang="ar" data-testid="gift" data-open={open} data-picture={typeof picture === 'string' ? picture : 'shown'} className={`gift safe-x safe-y${photo ? ' gift-photo' : ''}`} onClick={unwrap}>
       <div className="gift-fall" aria-hidden>
         {FALLING.map((f, i) => (
           <svg key={i} viewBox="0 0 24 24" width={f.size} height={f.size} style={{ left: `${f.left}%`, animationDuration: `${f.time}s`, animationDelay: `${f.delay}s`, ['--sway' as string]: `${f.sway}px` }}>
@@ -55,13 +60,13 @@ export function GiftScreen({ onDone }: { onDone: () => void }) {
       <div className="gift-side">
         <button type="button" data-testid="gift-open" className="gift-box" aria-label="افتح الهدية" disabled={open}>
           <span className="gift-glow" aria-hidden />
-          <span className="gift-window" aria-hidden><img src={student} alt="" draggable={false} /></span>
-          <svg className="gift-body" viewBox="0 0 220 130" aria-hidden>
-            <rect x="16" y="6" width="188" height="118" rx="9" fill="#e4688b" />
+          <span className="gift-window" aria-hidden>{picture !== 'wait' && <img src={picture === 'none' ? student : picture.url} alt="" draggable={false} />}</span>
+          <svg className="gift-body" viewBox={`0 0 220 ${h + 12}`} aria-hidden>
+            <rect x="16" y="6" width="188" height={h} rx="9" fill="#e4688b" />
             <rect x="16" y="6" width="188" height="20" fill="#c94a70" opacity="0.55" />
-            <rect x="94" y="6" width="32" height="118" fill="#fff3e2" />
-            <rect x="94" y="6" width="5" height="118" fill="#ecd3b4" />
-            {[[48, 58], [172, 54], [60, 100], [160, 98]].map(([x, y]) => <path key={x} d={HEART} transform={`translate(${x - 9} ${y - 9}) scale(0.8)`} fill="#f3a5ba" />)}
+            <rect x="94" y="6" width="32" height={h} fill="#fff3e2" />
+            <rect x="94" y="6" width="5" height={h} fill="#ecd3b4" />
+            {(photo ? [[46, 50], [172, 48], [68, 74], [150, 76]] : [[48, 58], [172, 54], [60, 100], [160, 98]]).map(([x, y]) => <path key={x} d={HEART} transform={`translate(${x - 9} ${y - 9}) scale(0.8)`} fill="#f3a5ba" />)}
           </svg>
           <svg className="gift-lid" viewBox="0 0 220 100" aria-hidden>
             <path d="M110 62C78 58 52 40 60 21c7-16 36-6 50 41z" fill="#fff3e2" stroke="#e3c7a4" strokeWidth="2.5" />
