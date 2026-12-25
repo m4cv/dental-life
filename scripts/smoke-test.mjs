@@ -277,7 +277,7 @@ await p3.getByRole('heading', { name: 'Dental Life' }).waitFor()
 const menuFits = async () => {
   const b = await p3.getByRole('button', { name: 'New Game' }).boundingBox()
   const t = await p3.getByRole('heading', { name: 'Dental Life' }).boundingBox()
-  const f = await p3.getByText(/^Stage \d/).boundingBox()
+  const f = await p3.getByText(/^v\d/).boundingBox()
   const vw = p3.viewportSize().width
   const vh = p3.viewportSize().height
   const inside = (r) => !!r && r.x >= 0 && r.y >= 0 && r.x + r.width <= vw && r.y + r.height <= vh

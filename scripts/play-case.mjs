@@ -96,16 +96,23 @@ async function workStep(page, shot) {
     await page.mouse.move(x, y)
     await page.mouse.down()
     if (s.kind === 'hold') {
+      let full = false
       for (let k = 0; k < 400; k++) {
         const g = parseFloat(await T('case-gauge').innerText().catch(() => '0'))
-        if (g >= s.from + (s.to - s.from) * 0.15) break
+        if (g >= s.from + (s.to - s.from) * 0.15) {
+          full = true
+          break
+        }
+        // the picture was still moving when the finger came down: once more
+        if (k > 120 && g === 0) break
         await page.waitForTimeout(25)
       }
       if (!pictured) await shot()
       pictured = true
       await page.mouse.up()
       await page.waitForTimeout(1800)
-      return
+      if (full) return
+      continue
     }
     for (let k = 0; k < 80; k++) {
       await page.mouse.move(x + 5 * Math.cos(k), y + 5 * Math.sin(k))
