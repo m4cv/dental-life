@@ -22,7 +22,7 @@ import type { RigInteraction } from './PlayerRig'
 
 const ROOM_OF: Record<HallSeatId, LectureRoom> = { 'seat-hall1': 'hall1', 'seat-hall2': 'hall2' }
 /** How close she must be to a seat for the button to appear. */
-export const SEAT_REACH = 0.8
+export const SEAT_REACH = 1.1
 /** How close she must be to the sink or a dispenser. */
 export const PREP_REACH = 0.85
 
