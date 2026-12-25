@@ -3,9 +3,8 @@
 // uniLayout.ts (p2-sit, p1-stand …); `driver` is the student at the steering wheel.
 import type { BufferGeometry, Material, Mesh, Object3D } from 'three'
 import { useLoader } from '@react-three/fiber'
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
-
-export const PEOPLE_MODEL_URL = `${import.meta.env.BASE_URL}assets/npcs/people.glb`
+import { ModelLoader } from '@/engine/modelLoader'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 export interface PersonMesh {
   geometry: BufferGeometry
@@ -14,7 +13,7 @@ export interface PersonMesh {
 }
 
 export function usePeople(): Map<string, PersonMesh> {
-  const gltf: GLTF = useLoader(GLTFLoader, PEOPLE_MODEL_URL)
+  const gltf: GLTF = useLoader(ModelLoader, 'people')
   const out = new Map<string, PersonMesh>()
   gltf.scene.traverse((o: Object3D) => {
     const mesh = o as Mesh
@@ -22,4 +21,4 @@ export function usePeople(): Map<string, PersonMesh> {
   })
   return out
 }
-usePeople.preload = () => useLoader.preload(GLTFLoader, PEOPLE_MODEL_URL)
+usePeople.preload = () => useLoader.preload(ModelLoader, 'people')

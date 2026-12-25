@@ -3,7 +3,9 @@
 A mobile-first 3D life simulation of a fourth-year dental student living in Yemen.
 Runs in the phone's browser from a web link — no install, no second device.
 
-**Current status: complete (v1.3.0). All fourteen stages are built.**
+**Current status: complete (v1.3.1). All fourteen stages are built.**
+
+**v1.3.1.** Made for a weak connection: the models are 40 % smaller on the way, start to load while the gift is being read, go on where a broken download stopped, and stay on the phone for the next visit. If something still fails, the screen says so and has a *Try again* button.
 
 **v1.3.0.** The day starts with a **short scene**: the alarm at 06:30 in the dark, she wakes up, sits up, stretches, stands, and the words *Help Shahd through her day* come (a tap skips it); at night she really lies down to sleep. The list of tasks is gone: the card on the left shows **one thing at a time**, in the order of a real day (teeth, breakfast, coat, mirror, notebook, car, classes, lunch, a friend, home, study, dinner, bed), and only that one is guided. **Every task has its place shown**: a pin over it (also through walls), a ring on the floor where to stand, dots on the floor along the way round the furniture, and the arrow with the metres.
 

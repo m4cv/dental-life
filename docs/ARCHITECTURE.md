@@ -222,6 +222,11 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **Shown by** `world/TaskMarker.tsx` (pin, ring, dots; layer 1, so mirrors do not show them). It writes `useObjectiveStore` four times a second, and not while she is busy; the cards in `RoutineHud.tsx` read it. The morning's order is `ROUTINE_STEPS`; `promptFor` offers only the next step.
 * **Waking up.** The scripts `wake` and `bed` in `choreo.ts` have the tracks `bed`, `lie`, `shut`, `glad` and `path`; `applyBed` (pose.ts) lays her down; the comforter is a grid shaped in `buildHome.ts`; `world/wakeCamera.ts` is the camera; `WakeOverlay.tsx` the dark and the words. `useWakeStore.begin()` starts it (new game and every morning; not for test addresses, `?wake=1` shows it anyway; `?act=wake,0.4` holds a moment). The scene waits for her model to load.
 
+## Downloads (v1.3.1)
+
+* `tools/packedModels.ts` (Vite plugin) gzips the three models into hashed `.bin` files (`virtual:models`); the plain `.glb` files stay as a second way. `engine/download.ts` fetches them: resumes with `Range`, starts again after 12 s of silence, never gives up unless the server refuses, keeps them in the Cache API. `engine/modelLoader.ts` hands the bytes to `useLoader`. The game opens when her own model is there; other people appear when theirs arrive.
+* `node scripts/play-net.mjs out` serves `dist/` through a server that breaks off, stands still or has lost files.
+
 ## Checks on every push (since Stage 8)
 
 * Every push to a branch, and every push to `main`, runs the quick checks: the Node tests (`npm test`) and `npm run build` (strict type-check and production build). A push to `main` then publishes the site. This takes a few minutes.

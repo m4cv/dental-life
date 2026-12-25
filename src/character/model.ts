@@ -1,11 +1,10 @@
 // The student's 3D model: public/assets/character/player.glb, built by tools/people/build_player.py from MakeHuman's CC0 body
 // (a real human head, hands and feet) with clothes tailored on it. One skinned model of about 49,000 triangles in a few draws.
 import { Bone, FrontSide, type Material, type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three'
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { useLoader } from '@react-three/fiber'
-
-export const PLAYER_MODEL_URL = `${import.meta.env.BASE_URL}assets/character/player.glb`
+import { ModelLoader } from '@/engine/modelLoader'
 
 export const SIDES = ['L', 'R'] as const
 export type Side = (typeof SIDES)[number]
@@ -30,9 +29,9 @@ export interface CharacterModel {
 }
 
 export function usePlayerGltf(): GLTF {
-  return useLoader(GLTFLoader, PLAYER_MODEL_URL)
+  return useLoader(ModelLoader, 'player')
 }
-usePlayerGltf.preload = () => useLoader.preload(GLTFLoader, PLAYER_MODEL_URL)
+usePlayerGltf.preload = () => useLoader.preload(ModelLoader, 'player')
 
 export function createCharacterModel(gltf: GLTF): CharacterModel {
   const root = clone(gltf.scene)

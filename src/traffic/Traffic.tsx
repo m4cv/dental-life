@@ -2,7 +2,8 @@ import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Bone, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three'
 import { useLoader } from '@react-three/fiber'
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { ModelLoader } from '@/engine/modelLoader'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { play } from '@/audio/sound'
 import { advancePhase, createPose, solvePose } from '@/character/animations/pose'
@@ -22,7 +23,6 @@ import { driveCars, makeCars, makeWalkers, walk, type Mover, type Obstacle, type
 /** ?traffic=off: empty streets, for the tests that drive. */
 const OFF = new URLSearchParams(window.location.search).get('traffic') === 'off'
 const PAINTS = ['#e9e7e1', '#a8322c', '#2f4a6d', '#d9c9a0', '#5b6066', '#f2f2f0', '#1f2226', '#3f6b52', '#c98a2b']
-const WALKERS_URL = `${import.meta.env.BASE_URL}assets/npcs/walkers.glb`
 /** Farther than this nothing of them is drawn. */
 const SEE_CAR = 95
 const SEE_WALKER = 48
@@ -152,7 +152,7 @@ function Cars({ night, near }: { night: () => number; near: { current: number } 
 const HANDS: PoseHands = { palm: 0, curlL: 0.25, curlR: 0.25, inL: 0, inR: 0 }
 
 function Walkers() {
-  const gltf: GLTF = useLoader(GLTFLoader, WALKERS_URL)
+  const gltf: GLTF = useLoader(ModelLoader, 'walkers')
   const all = useMemo(() => {
     walkers = makeWalkers()
     return walkers.map((w, i) => {

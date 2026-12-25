@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fetchSteady } from '@/engine/download'
 import sealed from './sealed.bin?url'
 
 const KEPT = 'dental-life-gift'
@@ -16,7 +17,7 @@ function readKey(): string | null {
 
 async function unseal(key: string): Promise<string> {
   const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
-  const data = new Uint8Array(await (await fetch(sealed)).arrayBuffer())
+  const data = await fetchSteady(sealed)
   const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.subarray(0, 12) }, k, data.subarray(12))
   const url = URL.createObjectURL(new Blob([plain], { type: 'image/webp' }))
