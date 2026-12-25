@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ROUTINE_STEPS, completeStep, initialRoutine, isHomeSpotId, openDoor, routineComplete, stepById, stepsFor, type RoutineState } from '@/home/routine'
+import { ROUTINE_STEPS, completeStep, initialRoutine, isHomeSpotId, nextStep, openDoor, type RoutineState } from '@/home/routine'
 import type { Spot } from '@/home/homeLayout'
 
 interface Toast {
@@ -56,11 +56,10 @@ export const useRoutineStore = create<RoutineStore>()((set, get) => ({
     }
     const next = completeStep(routine, spot)
     if (next === routine) return
-    const step = stepById(spot)
-    const left = stepsFor(next).length - next.done.length
+    const then = nextStep(next)
     set({
       routine: next,
-      toast: toast(routineComplete(next) ? `${step.label} — done. Head for the front door.` : `${step.label} — done. ${left} to go.`),
+      toast: toast(then ? `Done! Next: ${then.label.toLowerCase()}.` : 'All done! Now to the front door.'),
     })
   },
 }))

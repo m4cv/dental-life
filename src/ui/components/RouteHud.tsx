@@ -1,5 +1,8 @@
 import { formatClock } from '@/home/routine'
 import { nextSession } from '@/academics/attendance'
+import { bearingDegrees } from '@/academics/guide'
+import { along } from '@/map/walk'
+import { useObjectiveStore } from '@/state/useObjectiveStore'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { useRouteStore } from '@/state/useRouteStore'
@@ -24,15 +27,19 @@ export function RouteHud() {
   const record = useAcademicStore((s) => s.record)
   const now = useRoutineStore((s) => s.routine.minutes)
   // nothing left to attend: the way home is shown instead
+  const task = useObjectiveStore((s) => s.now)
+  const way = useObjectiveStore((s) => s.way)
+  const toDoor = useUnwrapped(way ? Math.round(bearingDegrees(x, z, along(way.points, 2), (camDeg * Math.PI) / 180)) : 0)
+  if (task?.kind === 'task') return null
   if (!doorOpen || entered || nextSession(day, now, record) === null) return null
-  if (arrivedAt !== null) {
+  if (arrivedAt !== null && task?.kind !== 'drive') {
     return (
       <GuideCard
         testId="route-hud"
         data={{ phase: 'arrived' }}
-        arrow={null}
+        arrow={way ? toDoor : null}
         fill="#fcd34d"
-        short="✓ University"
+        short={way ? `${Math.round(way.length)} m` : '✓ University'}
         title={`You arrived at the university · ${formatClock(arrivedAt)}`}
         lines={['Walk up the steps and in through the main entrance.']}
         news="arrived"

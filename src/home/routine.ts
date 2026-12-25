@@ -15,11 +15,12 @@ export interface RoutineStep {
   gesture: Gesture
 }
 
+/** In the order she does them: one at a time, the next one is offered when the last is done. */
 export const ROUTINE_STEPS: RoutineStep[] = [
   { id: 'brush', label: 'Brush your teeth', prompt: 'Brush teeth', seconds: 9, minutes: 4, gesture: 'brush' },
-  { id: 'mirror', label: 'Check your look', prompt: 'Check mirror', seconds: 5, minutes: 6, gesture: 'mirror' },
-  { id: 'dress', label: 'Put on your coat', prompt: 'Put on your coat', seconds: 8, minutes: 5, gesture: 'dress' },
   { id: 'eat', label: 'Have breakfast', prompt: 'Have breakfast', seconds: 14, minutes: 12, gesture: 'eat' },
+  { id: 'dress', label: 'Put on your coat', prompt: 'Put on your coat', seconds: 8, minutes: 5, gesture: 'dress' },
+  { id: 'mirror', label: 'Check your look', prompt: 'Check mirror', seconds: 5, minutes: 6, gesture: 'mirror' },
   { id: 'pack', label: 'Pack your notebook', prompt: 'Pack notebook', seconds: 6.5, minutes: 3, gesture: 'pack' },
 ]
 
@@ -81,6 +82,9 @@ export function completeStep(s: RoutineState, id: StepId): RoutineState {
   return { ...s, done: [...s.done, id], minutes: s.minutes + stepById(id).minutes }
 }
 
+/** The step she is at, or null when the morning is done. */
+export const nextStep = (s: RoutineState): RoutineStep | null => stepsFor(s).find((x) => !s.done.includes(x.id)) ?? null
+
 export function routineComplete(s: RoutineState): boolean {
   return stepsFor(s).every((step) => s.done.includes(step.id))
 }
@@ -133,10 +137,11 @@ export function promptFor(spot: Spot, s: RoutineState): Prompt | null {
       id: 'door',
       label: 'Leave home',
       enabled: false,
-      note: `Finish your morning routine first (${s.done.length} of ${stepsFor(s).length})`,
+      note: `First: ${(nextStep(s)?.label ?? '').toLowerCase()} (${s.done.length} of ${stepsFor(s).length} done)`,
     }
   }
   if (!isHomeSpotId(spot.id)) return null
-  if (s.done.includes(spot.id) || s.doorOpen || !stepsFor(s).some((x) => x.id === spot.id)) return null
+  // one thing at a time: only the step she is at has a button
+  if (s.doorOpen || nextStep(s)?.id !== spot.id) return null
   return { id: spot.id, label: stepById(spot.id).prompt, enabled: true }
 }

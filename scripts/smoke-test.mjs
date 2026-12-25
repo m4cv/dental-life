@@ -645,23 +645,13 @@ await p4.waitForTimeout(2500)
 shots4.bed = await p4.screenshot({ path: `${OUT}/s4-1-bedroom.png` })
 check('the bedroom renders something different from the courtyard', (await diffShare(shots4.bed, shotStart)) > 0.05)
 
-// ---- 1. the mirror, a few steps from the bed ----
+// ---- 1. the front door first: it stays shut until the morning is done ----
 try {
-await walkTo(4.7, -3.95, { tol: 0.4, slow: true })
-await doStep('mirror', 'Check mirror', '06:36', { lockTest: true })
-// first pictures out early, in case something later goes wrong
-printJpeg('sheet4a', (await contactSheet([shots4.bed, shots4.button, shots4.act].filter(Boolean), 2, 560)).toString('base64'))
-
-// ---- 2. get dressed, beside the wardrobe ----
-await route([[4.5, -4.6, { tol: 0.35 }], [4.85, -5.3, { tol: 0.4, slow: true }]])
-await doStep('dress', 'Put on your coat', '06:41')
-
-// ---- 3. through the bedroom door to the front door: it must stay shut until the routine is done ----
 const doorRoute = await route([[3.9, -4.9, { tol: 0.3 }], [3.0, -4.9, { tol: 0.3 }], [2.55, -4.5], [2.55, -2.3], [2.5, -1.15, { tol: 0.4 }]])
 check('she walks out of the bedroom through the doorway and down the living room to the front door', !!doorRoute && doorRoute.z > -1.6, fmt4(doorRoute))
 const doorLabel = await buttonLabel()
 check('at the front door the button says "Leave home" but is greyed out', doorLabel === 'Leave home' && (await btn().isDisabled()) && (await btn().getAttribute('data-spot')) === 'door', `${doorLabel}`)
-check('and it says why: finish the routine first (2 of 5)', /2 of 5/.test((await p4.getByTestId('interact-note').innerText().catch(() => '')) || ''))
+check('and it says why: brush your teeth first', /brush your teeth \(0 of 5/.test((await p4.getByTestId('interact-note').innerText().catch(() => '')) || ''))
 await p4.keyboard.press('e')
 await p4.waitForTimeout(700)
 check('pressing E does nothing while it is greyed out', (await p4.getByTestId('action-progress').count()) === 0 && !(await p4.getByTestId('routine-step-door').getAttribute('data-done').then((v) => v === 'true')))
@@ -670,22 +660,30 @@ const leaned = await read4()
 check('the shut front door stops her (she cannot walk through it)', !!leaned && leaned.z < -0.15, fmt4(leaned))
 shots4.door = await p4.screenshot({ path: `${OUT}/s4-4-front-door-shut.png` })
 
-// ---- 4. dining area: pack the notebook, have breakfast ----
-await route([[2.55, -2.4, { tol: 0.35 }], [2.55, -4.9, { tol: 0.35 }], [2.75, -6.1, { tol: 0.3 }], [2.7, -6.95, { tol: 0.3 }], [2.45, -7.2, { tol: 0.3 }], [2.45, -8.2, { tol: 0.3, slow: true }]])
-await doStep('pack', 'Pack notebook', '06:44')
-// (the way to the table's east end is a channel only about 0.8 m wide between the wall and the chairs, and the doorway
-// into the living room is right beside its start: the waypoints keep clear of the doorway before they enter it)
-await route([[2.5, -7.5, { tol: 0.3 }], [3.6, -7.0, { tol: 0.3 }], [4.95, -7.0, { tol: 0.3 }], [4.88, -7.75, { tol: 0.3, slow: true }]])
-await doStep('eat', 'Have breakfast', '06:56')
+// ---- 2. bathroom: brush teeth ----
+await route([[2.55, -2.4, { tol: 0.35 }], [2.55, -4.9, { tol: 0.35 }], [2.75, -6.1, { tol: 0.3 }], [2.75, -6.95, { tol: 0.3 }], [4.95, -7.0, { tol: 0.3 }], [5.0, -7.95, { tol: 0.3 }], [5.9, -7.95, { tol: 0.3, slow: true }]])
+await doStep('brush', 'Brush teeth', '06:34', { lockTest: true })
+// first pictures out early, in case something later goes wrong
+printJpeg('sheet4a', (await contactSheet([shots4.bed, shots4.button, shots4.act].filter(Boolean), 2, 560)).toString('base64'))
 
-// ---- 5. bathroom: brush teeth ----
-await route([[5.0, -7.95, { tol: 0.3 }], [5.9, -7.95, { tol: 0.3, slow: true }]])
-await doStep('brush', 'Brush teeth', '07:00')
+// ---- 3. dining area: breakfast ----
+await route([[5.0, -7.95, { tol: 0.3 }], [4.88, -7.75, { tol: 0.3, slow: true }]])
+await doStep('eat', 'Have breakfast', '06:46')
+
+// ---- 4. back to the bedroom: the coat, then the mirror ----
+await route([[4.9, -7.0, { tol: 0.3 }], [2.75, -6.9, { tol: 0.3 }], [2.75, -6.0, { tol: 0.3 }], [2.7, -4.9, { tol: 0.3 }], [4.2, -4.9, { tol: 0.3 }], [4.85, -5.3, { tol: 0.4, slow: true }]])
+await doStep('dress', 'Put on your coat', '06:51')
+await route([[4.5, -4.6, { tol: 0.35 }], [4.7, -3.95, { tol: 0.4, slow: true }]])
+await doStep('mirror', 'Check mirror', '06:57')
+
+// ---- 5. the notebook at the far end of the dining table ----
+await route([[4.3, -4.8, { tol: 0.3 }], [2.7, -4.9, { tol: 0.3 }], [2.75, -6.1, { tol: 0.3 }], [2.7, -6.95, { tol: 0.3 }], [2.45, -7.2, { tol: 0.3 }], [2.45, -8.2, { tol: 0.3, slow: true }]])
+await doStep('pack', 'Pack notebook', '07:00')
 check('all five steps are ticked and the clock reads 07:00', (await p4.locator('[data-testid^="routine-step-"][data-done="true"]').count()) === 5 && (await clock()) === '07:00')
 check('leaving is still not ticked', (await p4.getByTestId('routine-step-door').getAttribute('data-done')) === 'false')
 
 // ---- 6. back to the front door, which now opens ----
-const backHome = await route([[5.0, -7.95, { tol: 0.3 }], [4.9, -7.0, { tol: 0.3 }], [2.75, -6.9, { tol: 0.3 }], [2.75, -6.0, { tol: 0.3 }], [2.55, -4.9, { tol: 0.35 }], [2.55, -2.3, { tol: 0.35 }], [2.5, -1.15, { tol: 0.4, slow: true }]])
+const backHome = await route([[2.45, -7.2, { tol: 0.3 }], [2.75, -6.9, { tol: 0.3 }], [2.75, -6.0, { tol: 0.3 }], [2.55, -4.9, { tol: 0.35 }], [2.55, -2.3, { tol: 0.35 }], [2.5, -1.15, { tol: 0.4, slow: true }]])
 check('she walks all the way back through the house to the front door', !!backHome && backHome.z > -1.6, fmt4(backHome))
 const leaveLabel = await buttonLabel()
 check('after the routine the "Leave home" button is lit up and enabled', leaveLabel === 'Leave home' && (await btn().isEnabled()), `${leaveLabel}`)

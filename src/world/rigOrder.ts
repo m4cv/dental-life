@@ -3,6 +3,9 @@
 export interface RigOrder {
   at?: { x: number; z: number; heading: number; cam?: number }
   car?: { x: number; z: number; heading: number }
+  /** She lies asleep in her bed and wakes up; `skip` jumps to the end of it. */
+  wake?: boolean
+  skip?: boolean
 }
 let waiting: RigOrder | null = null
 export const rigOrder = {

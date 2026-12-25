@@ -31,6 +31,15 @@ export interface PropKey {
 export interface Script {
   /** 1 = seated. */
   sit?: Track
+  /** 1 = on the bed with her legs stretched out, and 1 = lying on her back (0 = sitting up). */
+  bed?: Track
+  lie?: Track
+  /** 1 = her eyes are shut. */
+  shut?: Track
+  /** 1 = her wide smile. */
+  glad?: Track
+  /** Where she is over time, when she moves during the action (x, z). */
+  path?: readonly [Track, Track]
   /** Where she sits, when it is not the spot itself. */
   seat?: { x: number; z: number }
   lean?: Track
@@ -392,11 +401,60 @@ const study: Script = (() => {
   }
 })()
 
+/** Waking up: asleep on her back, eyes open, she sits up, stretches, moves to the foot of the bed and stands. */
+const PILLOW = { x: 5.86, z: -4.68 }
+const wake: Script = {
+  bed: [[0, 1], [0.7, 1], [0.8, 0]],
+  lie: [[0, 1], [0.34, 1], [0.48, 0]],
+  sit: [[0, 0], [0.7, 0], [0.8, 1], [0.87, 1], [0.96, 0]],
+  shut: [[0, 1], [0.24, 1], [0.27, 0.2], [0.29, 0.9], [0.32, 0], [0.52, 0], [0.56, 1], [0.61, 1], [0.65, 0]],
+  mouth: [[0.52, 0], [0.56, 0.9], [0.6, 0.9], [0.64, 0]],
+  path: [[[0, PILLOW.x], [0.7, PILLOW.x], [0.81, 5.2], [0.87, 5.2], [0.96, 4.62]], [[0, PILLOW.z], [0.7, PILLOW.z], [0.96, -4.62]]],
+  lean: [[0.34, 0], [0.42, 0.25], [0.5, 0.02], [0.56, -0.1], [0.64, 0.05], [0.7, 0.2], [0.8, 0.05], [0.86, 0.05], [0.9, 0.3], [0.97, 0]],
+  nod: [[0, 0.12], [0.34, 0.12], [0.44, 0.1], [0.54, -0.2], [0.62, -0.2], [0.68, 0.05], [1, 0]],
+  turn: [[0, 0.18], [0.3, 0.18], [0.36, 0], [0.84, 0], [0.94, 0.06], [1, 0.06]],
+  glad: [[0.32, 0], [0.42, 0.35], [0.52, 0.2], [0.64, 0.4], [0.88, 0.3], [0.96, 0.9]],
+  R: [
+    { p: 0, at: l(-0.1, 0.87, -0.2), f: [0.8, 0, 0.6], palm: DOWN, curl: 0.2 },
+    { p: 0.34, at: l(-0.1, 0.87, -0.2), f: [0.8, 0, 0.6], palm: DOWN, curl: 0.2 },
+    { p: 0.41, at: l(-0.3, 0.62, -0.16), f: [-0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.47, at: l(-0.3, 0.62, -0.1), f: [-0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.55, at: l(-0.26, 1.62, 0.02), f: [0.1, 1, 0], palm: AHEAD, curl: 0.7 },
+    { p: 0.62, at: l(-0.3, 1.6, -0.02), f: [0.1, 1, 0], palm: AHEAD, curl: 0.7 },
+    { p: 0.7, at: l(-0.3, 0.62, 0.1), f: [-0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.86, at: l(-0.27, 0.6, 0.06), f: [-0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.95, at: null },
+  ],
+  L: [
+    { p: 0, at: l(0.14, 0.87, -0.12), f: [-0.8, 0, 0.6], palm: DOWN, curl: 0.2 },
+    { p: 0.34, at: l(0.14, 0.87, -0.12), f: [-0.8, 0, 0.6], palm: DOWN, curl: 0.2 },
+    { p: 0.41, at: l(0.3, 0.62, -0.16), f: [0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.47, at: l(0.3, 0.62, -0.1), f: [0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.55, at: l(0.26, 1.62, 0.02), f: [-0.1, 1, 0], palm: AHEAD, curl: 0.7 },
+    { p: 0.62, at: l(0.3, 1.6, -0.02), f: [-0.1, 1, 0], palm: AHEAD, curl: 0.7 },
+    { p: 0.7, at: l(0.3, 0.62, 0.1), f: [0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.86, at: l(0.27, 0.6, 0.06), f: [0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 },
+    { p: 0.95, at: null },
+  ],
+}
+/** Going to bed: she sits down on the foot of it, moves up, lies back and shuts her eyes. */
+const toBed: Script = {
+  sit: [[0, 0], [0.16, 1], [0.3, 1], [0.44, 0]],
+  bed: [[0.3, 0], [0.44, 1]],
+  lie: [[0.48, 0], [0.7, 1]],
+  shut: [[0.74, 0], [0.86, 1]],
+  path: [[[0, 4.72], [0.16, 5.2], [0.3, 5.2], [0.46, PILLOW.x]], [[0, -4.45], [0.3, -4.45], [0.46, PILLOW.z]]],
+  nod: [[0.6, 0], [0.75, 0.12]],
+  R: [{ p: 0.16, at: null }, { p: 0.24, at: l(-0.27, 0.6, 0.06), f: [-0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 }, { p: 0.5, at: l(-0.3, 0.62, -0.12), f: [-0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 }, { p: 0.72, at: l(-0.1, 0.87, -0.2), f: [0.8, 0, 0.6], palm: DOWN, curl: 0.2 }],
+  L: [{ p: 0.16, at: null }, { p: 0.24, at: l(0.27, 0.6, 0.06), f: [0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 }, { p: 0.5, at: l(0.3, 0.62, -0.12), f: [0.2, -0.2, 0.9], palm: DOWN, curl: 0.05 }, { p: 0.72, at: l(0.14, 0.87, -0.12), f: [-0.8, 0, 0.6], palm: DOWN, curl: 0.2 }],
+}
+
 const SCRIPTS: Partial<Record<Spot['id'], Script>> = {
   study,
   dinner: eat,
   sofa: lap(0.72, -2.4, [[0.2, 0], [0.4, -0.12], [0.7, 0.05], [0.9, 0]]),
-  bed: { ...lap(5.2, -4.45), sit: [[0, 0], [0.5, 1], [1, 1]] },
+  bed: toBed,
+  wake,
   brush, mirror, dress, eat, pack, door, wash, mask, gloves,
   'seat-hall1': notes(0.785, 0.42, 0.12),
   'seat-hall2': notes(0.785, 0.42, 0.12),
@@ -408,6 +466,7 @@ export const scriptOf = (id: Spot['id'] | null): Script | undefined => (id ? SCR
 /** Seats her chair pulls her onto during the action, and how far she is onto it. */
 export function anchorAt(spot: Spot, p: number): { x: number; z: number } {
   const s = scriptOf(spot.id)
+  if (s?.path) return { x: sample(s.path[0], p), z: sample(s.path[1], p) }
   if (!s?.seat) return spot
   const k = sample(s.sit, p)
   return { x: spot.x + (s.seat.x - spot.x) * k, z: spot.z + (s.seat.z - spot.z) * k }

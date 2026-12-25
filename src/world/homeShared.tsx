@@ -45,6 +45,7 @@ export function useHomeAnimation(home: ReturnType<typeof buildHome>): void {
     home.frontDoor.rotation.y = doorAngle.current
     // the wardrobe opens under her hand and slides shut again; the bathroom tap runs while she needs it
     home.wardrobeDoor.position.x = WARDROBE_DOOR.x + (live.id === 'dress' ? sample(WARDROBE_OPEN, live.p) * WARDROBE_DOOR.slide : 0)
+    home.setBlanket(live.id === 'wake' || live.id === 'bed' ? live : null)
     home.water.visible = live.id === 'brush' && sample(scriptOf('brush')?.water, live.p) > 0.5
   })
 }
@@ -85,6 +86,12 @@ export function HomeLights({ outside }: { outside?: { lamps: readonly { x: numbe
   const lights = useRef<(PointLight | null)[]>([])
   const clock = useRef(1)
   useFrame((_, delta) => {
+    // her face gets the light of the lamp while the camera looks at her
+    if (live.id === 'wake') {
+      lights.current[1]?.position.set(3.9, 1.95, -4.0)
+      clock.current = 1
+      return
+    }
     if (!outside) return
     clock.current += delta
     if (clock.current < 0.25) return

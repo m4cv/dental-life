@@ -18,6 +18,8 @@ export const STREET_SHOPS: { id: Exclude<ShopId, 'kiosk'>; z: number; w: number;
 export const KIOSK = { x0: -171.6, x1: -168.6, z0: -520.6, z1: -520.0, h: 1.05 }
 
 export const LIFE_SPOTS: Spot[] = [
+  // waking up is not chosen, so nothing is within its reach
+  S('wake', 4.62, -4.62, W, -1),
   S('bed', 4.72, -4.45, W, 0.75),
   S('study', 2.52, -7.62, N, 0.7),
   S('dinner', 4.86, -7.66, N, 0.8),

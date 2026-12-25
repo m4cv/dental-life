@@ -54,7 +54,7 @@ export interface Performer {
   /** The loose things; belongs in the scene, not on her. */
   group: Group
   /** Extra bend of the back, nod and turn of the head, for the pose solver. */
-  posture: () => { lean: number; nod: number; turn: number; sit: number } | null
+  posture: () => { lean: number; nod: number; turn: number; sit: number; bed: number; lie: number; shut: number; glad: number } | null
   /** After the pose is on the skeleton: arms, fingers' curl, things and clothes. */
   update: (root: Object3D, time: number, dt: number) => void
   curl: { L: number; R: number }
@@ -207,7 +207,7 @@ export function createPerformer(m: CharacterModel, home: boolean): Performer {
     posture: () => {
       const s = scriptOf(live.id)
       if (!s) return null
-      return { lean: sample(s.lean, live.p), nod: sample(s.nod, live.p), turn: sample(s.turn, live.p), sit: sample(s.sit, live.p) }
+      return { lean: sample(s.lean, live.p), nod: sample(s.nod, live.p), turn: sample(s.turn, live.p), sit: sample(s.sit, live.p), bed: sample(s.bed, live.p), lie: sample(s.lie, live.p), shut: sample(s.shut, live.p), glad: sample(s.glad, live.p) }
     },
     update: (root, time) => {
       const s = scriptOf(live.id)

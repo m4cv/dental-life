@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { formatClock, stepsFor } from '@/home/routine'
+import { bearingDegrees } from '@/academics/guide'
+import { along } from '@/map/walk'
+import { GuideCard, useUnwrapped } from './GuideCard'
 import { dayById } from '@/academics/timetable'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { daylight } from '@/environment/daytime'
 import { classesOver, todayTasks, useLifeStore } from '@/state/useLifeStore'
+import { useObjectiveStore } from '@/state/useObjectiveStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { usePromptStore } from '@/state/usePromptStore'
 import { useRouteStore } from '@/state/useRouteStore'
@@ -21,7 +25,7 @@ function PlaceChip() {
   )
 }
 
-/** Morning checklist, clock, a short message after each step and a progress bar while she acts. */
+/** What to do now (one thing at a time), the clock, a short message after each step and a progress bar while she acts. */
 export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
   const routine = useRoutineStore((s) => s.routine)
   const toast = useRoutineStore((s) => s.toast)
@@ -31,8 +35,7 @@ export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
   const life = useLifeStore()
   // once she is inside the university (or the classes are over) the morning list makes room for the day's list
   const tasks = life.on && (entered || (routine.doorOpen && classesOver())) ? todayTasks(life) : null
-  // on the road the list only keeps what is still to do, so it does not stand in front of the street
-  const gone = (done: boolean) => (done && routine.doorOpen ? 'sr-only' : done ? 'text-emerald-300 line-through' : '')
+  const now = useObjectiveStore((s) => s.now)
   const night = daylight(routine.minutes).lamps > 0.5
   const busy = usePromptStore((s) => s.busy)
   const [shownToast, setShownToast] = useState<string | null>(null)
@@ -56,38 +59,40 @@ export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
         {showPlace && <PlaceChip />}
       </div>
 
-      <ul
+      <div
         data-testid="routine-hud"
-        className="pointer-events-none absolute left-0 rounded-xl bg-black/35 px-3 py-1.5 text-xs leading-5 text-white backdrop-blur"
-        style={{ top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 2.75rem)', marginLeft: 'max(env(safe-area-inset-left), 0.75rem)' }}
+        data-task={now?.id}
+        className="pointer-events-none absolute left-0 max-w-[24%] rounded-2xl bg-black/45 py-1.5 pl-2 pr-3 text-white backdrop-blur"
+        style={{ top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 3rem)', marginLeft: 'max(env(safe-area-inset-left), 0.75rem)' }}
       >
-        {tasks?.map((t) => (
-          <li key={t.id} data-testid={`task-${t.id}`} data-done={t.done} className={gone(t.done)}>
-            {t.done ? '✓' : '○'} {t.text}
-          </li>
-        ))}
-        {!tasks && stepsFor(routine).map((s) => {
-          const done = routine.done.includes(s.id)
-          return (
-            <li key={s.id} data-testid={`routine-step-${s.id}`} data-done={done} className={gone(done)}>
-              {done ? '✓' : '○'} {s.label}
-            </li>
-          )
-        })}
-        {!tasks && (<>
-        <li data-testid="routine-step-door" data-done={routine.doorOpen} className={routine.doorOpen ? 'sr-only' : 'text-amber-200'}>
-          {routine.doorOpen ? '✓' : '○'} {routine.free ? 'Go out' : 'Leave for university'}
-        </li>
-        {!routine.free && <li data-testid="routine-step-arrive" data-done={arrived} className={arrived ? 'text-emerald-300 line-through' : routine.doorOpen ? 'text-amber-200' : ''}>
-          {arrived ? '✓' : '○'} Reach the university
-        </li>}
-        </>)}
-      </ul>
+        {now ? (
+          <div key={now.id} className="task-in flex items-center gap-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-pink-500/90 text-lg" aria-hidden>{now.icon}</span>
+            <div className="min-w-0 leading-tight">
+              {now.step && <p className="text-[10px] font-semibold uppercase tracking-wide text-pink-200">Step {now.step[0]} of {now.step[1]}</p>}
+              <p data-testid="task-text" className="text-[13px] font-bold">{now.text}</p>
+              <p className="text-[11px] opacity-80">{now.where}</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs">One moment…</p>
+        )}
+        {/* the whole list stays for screen readers (and in the phone, under Today) */}
+        <ul className="sr-only">
+          {tasks?.map((t) => <li key={t.id} data-testid={`task-${t.id}`} data-done={t.done}>{t.done ? '✓' : '○'} {t.text}</li>)}
+          {!tasks && stepsFor(routine).map((s) => {
+            const done = routine.done.includes(s.id)
+            return <li key={s.id} data-testid={`routine-step-${s.id}`} data-done={done}>{done ? '✓' : '○'} {s.label}</li>
+          })}
+          {!tasks && <li data-testid="routine-step-door" data-done={routine.doorOpen}>{routine.doorOpen ? '✓' : '○'} {routine.free ? 'Go out' : 'Leave for university'}</li>}
+          {!tasks && !routine.free && <li data-testid="routine-step-arrive" data-done={arrived}>{arrived ? '✓' : '○'} Reach the university</li>}
+        </ul>
+      </div>
 
       {shownToast && (
         <p
           data-testid="toast"
-          className="pointer-events-none absolute inset-x-0 mx-auto w-fit max-w-[70%] rounded-full bg-black/60 px-4 py-2 text-center text-sm text-white"
+          className="pointer-events-none absolute inset-x-0 mx-auto w-fit max-w-[50%] rounded-2xl bg-black/60 px-4 py-2 text-center text-sm text-white"
           style={{ top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 4.6rem)' }}
         >
           {shownToast}
@@ -108,5 +113,32 @@ export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
         </div>
       )}
     </>
+  )
+}
+
+/** The arrow and the metres to the thing she does now, when no other card guides her there. */
+export function TaskHud() {
+  const now = useObjectiveStore((s) => s.now)
+  const way = useObjectiveStore((s) => s.way)
+  const x = usePlayerStore((s) => s.x)
+  const z = usePlayerStore((s) => s.z)
+  const camDeg = usePlayerStore((s) => s.camDeg)
+  const busy = usePromptStore((s) => s.busy !== null)
+  const aim = way ? along(way.points, 1.6) : null
+  const arrow = useUnwrapped(aim ? Math.round(bearingDegrees(x, z, aim, (camDeg * Math.PI) / 180)) : 0)
+  if (!now || now.kind !== 'task' || !way || busy) return null
+  const left = Math.round(way.length)
+  return (
+    <GuideCard
+      testId="task-hud"
+      data={{ task: now.id, remaining: left, arrow }}
+      arrow={left < 1 ? null : arrow}
+      fill="#f9a8d4"
+      short={left < 1 ? 'Here' : `${left} m`}
+      title={`${now.text} · ${left} m`}
+      lines={[now.where]}
+      news={now.id}
+      quiet
+    />
   )
 }

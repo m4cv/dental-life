@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { PlaneGeometry, type Group } from 'three'
 import { createPerformer } from '@/actions/performer'
 import { contactMaterial } from '@/environment/surface'
-import { advancePhase, applyGesture, createPose, solvePose, type Gesture, type Pose } from './animations/pose'
+import { live } from '@/actions/live'
+import { advancePhase, applyBed, applyGesture, createPose, solvePose, type Gesture, type Pose } from './animations/pose'
 import { FINGERS, SIDES, createCharacterModel, usePlayerGltf, type CharacterModel } from './model'
 
 /** The soft dark patch under her feet: she stands on the floor also where no sun reaches. */
@@ -58,7 +59,7 @@ export interface PoseHands {
 export function applyPose(m: CharacterModel, pose: Pose, hands: PoseHands, time: number): void {
   const { bone } = m
   bone('hips').position.set(pose.bodyX, m.hipY + pose.bodyY, 0)
-  bone('hips').rotation.set(0, pose.hipsYaw, 0)
+  bone('hips').rotation.set(-pose.recline, pose.hipsYaw, 0)
   // the bend of the back is shared by the waist and the chest, and the turn of the head by the neck
   const twist = pose.torsoYaw - pose.hipsYaw
   const breath = Math.sin(time * 1.9) * 0.006
@@ -114,7 +115,9 @@ function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture, acting =
   // the things she handles stand in the world, not on her
   useEffect(() => {
     scene.add(performer.group)
+    live.ready = true
     return () => {
+      live.ready = false
       scene.remove(performer.group)
       performer.dispose()
     }
@@ -140,6 +143,12 @@ function Student({ speed, position = [0, 0, 0], rotationY = 0, gesture, acting =
     if (st.sat < 0.002) st.sat = 0
     if (act) {
       if (st.sat > 0) applyGesture(pose, 'sit', st.sat, st.time)
+      applyBed(pose, act.bed, act.lie)
+      pose.smile = Math.max(pose.smile, act.glad)
+      if (act.shut > 0) {
+        pose.blink = Math.max(pose.blink, act.shut)
+        pose.smile *= 1 - act.shut
+      }
       pose.torsoPitch += act.lean
       pose.headPitch += act.nod - act.lean * 0.4
       pose.headYaw += act.turn

@@ -257,7 +257,7 @@ export type SeatId = HallSeatId | 'seat-clinic'
 export type ClinicStepId = 'wash' | 'mask' | 'gloves'
 
 /** Places of daily life (Stage 12): at home, in the shops, and the people she can talk to. */
-export type LifeSpotId = 'bed' | 'study' | 'dinner' | 'sofa' | 'shop-market' | 'shop-cafe' | 'shop-books' | 'shop-kiosk' | 'talk-friend' | 'talk-classmate' | 'talk-guard' | 'talk-clerk' | 'talk-doctor'
+export type LifeSpotId = 'wake' | 'bed' | 'study' | 'dinner' | 'sofa' | 'shop-market' | 'shop-cafe' | 'shop-books' | 'shop-kiosk' | 'talk-friend' | 'talk-classmate' | 'talk-guard' | 'talk-clerk' | 'talk-doctor'
 
 export interface Spot {
   id: StepId | 'door' | SeatId | ClinicStepId | LifeSpotId

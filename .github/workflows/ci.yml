@@ -86,7 +86,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[play]')
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -99,6 +99,7 @@ jobs:
           npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           node scripts/play-case.mjs smoke-output op-class2,surg-warfarin
           node scripts/play-week.mjs smoke-output
+          node scripts/play-day.mjs smoke-output
           node scripts/play-save.mjs smoke-output
       - uses: actions/upload-artifact@v4
         if: always()

@@ -215,6 +215,13 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **Player.** `recipes.py` holds her proportions, paint (`LOOK`), the outline of the scarf's window, `REST_SMILE` and `SMILE` (the morph `smile` now opens to the teeth; `pose.smile`). `abaya_skirt` hangs from under the coat to the ankles and is skinned to thighs and shins; the coat is laid over it when she sits. `pins` is a mesh of its own, hidden while the coat mesh stands for the abaya at home. `?preview=1&shot=azimuth,radius,height,lookY&smile=0..1` holds a view.
 * **Guide.** `ui/components/GuideCard.tsx` is the one card for the route, the classes, the map goal and the way home. Collapsed, its words stay in the page as `sr-only` text (the browser tests read them).
 
+## One thing at a time, and waking up (v1.3.0)
+
+* **What now.** `life/objective.ts` is a pure function from the facts (place, clock, record, what she did) to ONE objective: text, place, pin, where to stand, and which card guides there (`kind`: `task` has its own card; `drive`, `class`, `home` keep theirs). `scripts/test-objective.mjs` lives all seven days with it; `scripts/play-day.mjs` does a Saturday in the browser.
+* **The way.** `map/walk.ts` floods the free floor of an area from the goal (kept per goal) and pulls the path straight. Two areas: the house with its yard and lane (15 cm cells) and the campus (25 cm); elsewhere the street line of `map/places.ts`.
+* **Shown by** `world/TaskMarker.tsx` (pin, ring, dots; layer 1, so mirrors do not show them). It writes `useObjectiveStore` four times a second, and not while she is busy; the cards in `RoutineHud.tsx` read it. The morning's order is `ROUTINE_STEPS`; `promptFor` offers only the next step.
+* **Waking up.** The scripts `wake` and `bed` in `choreo.ts` have the tracks `bed`, `lie`, `shut`, `glad` and `path`; `applyBed` (pose.ts) lays her down; the comforter is a grid shaped in `buildHome.ts`; `world/wakeCamera.ts` is the camera; `WakeOverlay.tsx` the dark and the words. `useWakeStore.begin()` starts it (new game and every morning; not for test addresses, `?wake=1` shows it anyway; `?act=wake,0.4` holds a moment). The scene waits for her model to load.
+
 ## Checks on every push (since Stage 8)
 
 * Every push to a branch, and every push to `main`, runs the quick checks: the Node tests (`npm test`) and `npm run build` (strict type-check and production build). A push to `main` then publishes the site. This takes a few minutes.

@@ -19,7 +19,7 @@ const WORDS_MS = 4500
  * show for a few seconds when they change (or when the pill is tapped), then only the arrow stays. The words remain
  * in the page for screen readers.
  */
-export function GuideCard({ testId, data, arrow, fill, short, title, lines = [], news, extra, tint = 'bg-black/40' }: {
+export function GuideCard({ testId, data, arrow, fill, short, title, lines = [], news, extra, tint = 'bg-black/40', quiet = false }: {
   testId: string
   data?: Record<string, string | number>
   /** Degrees, or null for a card without a direction. */
@@ -33,14 +33,17 @@ export function GuideCard({ testId, data, arrow, fill, short, title, lines = [],
   news: string
   extra?: ReactNode
   tint?: string
+  /** Only the arrow and the metres (the words stand elsewhere already); a tap still shows them. */
+  quiet?: boolean
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(!quiet)
   const [taps, setTaps] = useState(0)
   useEffect(() => {
+    if (quiet && taps === 0) return
     setOpen(true)
     const t = window.setTimeout(() => setOpen(false), WORDS_MS)
     return () => window.clearTimeout(t)
-  }, [news, taps])
+  }, [news, taps, quiet])
   const attrs = Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]))
   return (
     <div

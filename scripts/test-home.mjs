@@ -131,7 +131,7 @@ check('just out of reach nothing is offered', nearestSpot(spotById('brush').x + 
 {
   let s = initialRoutine()
   check('the day starts at 06:30 with nothing done', formatClock(s.minutes) === '06:30' && s.done.length === 0 && START_MINUTES === 390)
-  check('the door prompt is greyed out with a reason until everything is done', (() => { const p = promptFor(spotById('door'), s); return p && !p.enabled && /0 of 5/.test(p.note) })())
+  check('the door prompt is greyed out with a reason until everything is done', (() => { const p = promptFor(spotById('door'), s); return p && !p.enabled && /brush your teeth \(0 of 5/.test(p.note) })())
   check('a step offers its button until it is done, then nothing', promptFor(spotById('brush'), s)?.label === 'Brush teeth' && promptFor(spotById('brush'), completeStep(s, 'brush')) === null)
   s = completeStep(s, 'brush')
   const again = completeStep(s, 'brush')

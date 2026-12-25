@@ -3,7 +3,7 @@
 // bedroom floor, the porch) it uses plain, neutral stand-ins, and the report says so.
 import { foliage, plantMaterials } from '../environment/plants.ts'
 import { surfaced } from '../environment/surface.ts'
-import { BREAKFAST, HOME_TAP, WARDROBE_DOOR } from '../actions/choreo.ts'
+import { BREAKFAST, HOME_TAP, WARDROBE_DOOR, sample, scriptOf } from '../actions/choreo.ts'
 import { BoxGeometry, CylinderGeometry, DoubleSide, Group, Material, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Texture } from 'three'
 import { Batch, pleatedSheet, softBox } from './sceneBuilder'
 import {
@@ -369,6 +369,8 @@ export interface Home {
   /** The wardrobe's sliding door (moves along x) and the water of the bathroom tap (hidden until it runs). */
   wardrobeDoor: Group
   water: Mesh
+  /** Lays the comforter over her while she is in bed (null: it lies flat). */
+  setBlanket: (on: { id: string | null; p: number } | null) => void
   /** Frees every geometry, material and texture the home created. */
   dispose: () => void
 }
@@ -437,6 +439,48 @@ function disposeAll(root: Group): void {
   for (const t of texs) t.dispose()
 }
 
+const BLANKET = { x0: 4.9, z: -4.68, w: 1.26, nx: 30, nz: 24, top: 0.552 }
+/** The comforter over her while she is in bed: a sheet of points that follows her body. */
+function blanketMesh(material: MeshStandardMaterial): Mesh {
+  const g = new PlaneGeometry(1, 1, BLANKET.nx, BLANKET.nz)
+  const uv = g.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.8, uv.getY(i) * 0.6)
+  const both = material.clone()
+  both.side = DoubleSide
+  const mesh = new Mesh(g, both)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  mesh.visible = false
+  mesh.frustumCulled = false
+  return mesh
+}
+function shapeBlanket(mesh: Mesh, on: { id: string | null; p: number } | null): void {
+  const s = on && scriptOf(on.id as 'wake')
+  const bed = s ? sample(s.bed, (on as { p: number }).p) : 0
+  mesh.visible = bed > 0.02
+  if (!s || !mesh.visible) return
+  const lie = sample(s.lie, (on as { p: number }).p)
+  // up to her chest when she lies, over her lap when she sits up
+  const len = 1.12 + 0.2 * lie
+  const pos = mesh.geometry.getAttribute('position')
+  const n = BLANKET.nx + 1
+  for (let k = 0; k < pos.count; k++) {
+    const u = (k % n) / BLANKET.nx
+    const v = Math.floor(k / n) / BLANKET.nz
+    const across = (v - 0.5) * BLANKET.w
+    const x = BLANKET.x0 + u * len
+    // feet, then the legs, then the body: higher towards her chest, and a soft fold at the end
+    const body = 0.355 + 0.07 * Math.exp(-Math.pow((u - 0.13) / 0.12, 2))
+    const wide = 0.42 - 0.09 * u
+    const over = Math.exp(-Math.pow(Math.abs(across) / wide, 4))
+    const folds = 0.008 * Math.sin(across * 23 + u * 9) + 0.006 * Math.sin(u * 31 - across * 11)
+    const edge = Math.min(1, u * 16)
+    pos.setXYZ(k, x, BLANKET.top + bed * edge * (body * over + folds + 0.012) - (u > 0.97 ? 0.015 : 0), BLANKET.z + across)
+  }
+  pos.needsUpdate = true
+  mesh.geometry.computeVertexNormals()
+}
+
 /** The static home: walls, floors, furniture, lights' fittings, curtains, glass. */
 export function buildHome(): Home {
   const m = materials()
@@ -465,6 +509,8 @@ export function buildHome(): Home {
   const wardrobeDoor = slidingDoor(m)
   const water = waterThread(0.115)
   water.position.set(HOME_TAP[0], 0.955, HOME_TAP[2])
-  group.add(frontDoor, wardrobeDoor, water)
-  return { group, frontDoor, wardrobeDoor, water, dispose: () => disposeAll(group) }
+  const blanket = blanketMesh(m.comforter)
+  group.add(frontDoor, wardrobeDoor, water, blanket)
+  const setBlanket = (on: { id: string | null; p: number } | null) => shapeBlanket(blanket, on)
+  return { group, frontDoor, wardrobeDoor, water, setBlanket, dispose: () => disposeAll(group) }
 }

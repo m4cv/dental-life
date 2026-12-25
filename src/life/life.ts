@@ -177,9 +177,9 @@ export function tasksOf(f: DayFacts): DayTask[] {
     const all = attendableOn(f.day)
     const went = all.filter((s) => f.record[s.id]).length
     out.push({ id: 'classes', text: `Attend your classes (${went} of ${all.length})`, done: went === all.length })
-    out.push({ id: 'lunch', text: 'Eat something at midday', done: f.did.includes('lunch') })
-  } else out.push({ id: 'out', text: 'Go out for a while: it is Friday', done: f.did.includes('out') })
-  out.push({ id: 'friend', text: 'Talk to someone', done: f.did.includes('friend') })
+    out.push({ id: 'lunch', text: 'Have lunch (the kiosk in the courtyard)', done: f.did.includes('lunch') })
+    out.push({ id: 'friend', text: 'Talk to Noor in the courtyard', done: f.did.includes('friend') })
+  } else out.push({ id: 'out', text: 'Buy something nice on Ninety Street', done: f.did.includes('out') })
   out.push({ id: 'study', text: 'Study at the dining table', done: f.did.includes('study') })
   out.push({ id: 'dinner', text: 'Have dinner at home', done: f.did.includes('dinner') })
   return out

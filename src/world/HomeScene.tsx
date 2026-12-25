@@ -5,6 +5,7 @@ import { CEILING_Y, HOME_BOUNDS } from '@/home/homeLayout'
 import { spawnFromQuery } from '@/home/spawn'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import { CAMERA_OPEN, CAMERA_SHUT, COLLIDERS_OPEN, COLLIDERS_SHUT, HomeLights, HomeMirrors, INTERACTION, useHomeAnimation } from './homeShared'
+import { TaskMarker } from './TaskMarker'
 import { PlayerRig, type RigConfig } from './PlayerRig'
 
 /** Where the sun stands (the bright side of the sky). */
@@ -51,6 +52,7 @@ export function HomeScene() {
       <HomeMirrors />
       <primitive object={home.group} />
       <PlayerRig config={rig} />
+      <TaskMarker />
     </>
   )
 }

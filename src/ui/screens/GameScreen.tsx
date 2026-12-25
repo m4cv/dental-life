@@ -12,7 +12,9 @@ import { Diagnostics } from '@/ui/components/Diagnostics'
 import { DriveHud } from '@/ui/components/DriveHud'
 import { RotatePrompt } from '@/ui/components/RotatePrompt'
 import { RouteHud } from '@/ui/components/RouteHud'
-import { RoutineHud } from '@/ui/components/RoutineHud'
+import { WakeOverlay } from '@/ui/components/WakeOverlay'
+import { useWakeStore } from '@/state/useWakeStore'
+import { RoutineHud, TaskHud } from '@/ui/components/RoutineHud'
 import { CharacterShowcase } from '@/world/CharacterShowcase'
 import { HomeScene } from '@/world/HomeScene'
 import { NeighbourhoodScene } from '@/world/NeighbourhoodScene'
@@ -42,11 +44,14 @@ export default function GameScreen() {
   // while she treats a patient the case takes the whole screen
   const treating = useCaseStore((s) => s.now !== null)
 
+  // while she wakes up there is nothing to press
+  const waking = useWakeStore((s) => s.phase !== null)
+
   return (
     <div className="fixed inset-0 overflow-hidden bg-sky-200">
       <GameCanvas>{PREVIEW_MODE ? <CharacterShowcase /> : COURTYARD_MODE ? <PlayableScene /> : HOME_ONLY_MODE ? <HomeScene /> : <NeighbourhoodScene />}</GameCanvas>
 
-      {!treating && (
+      {!treating && !waking && (
         <>
           {!PREVIEW_MODE && <TouchControls />}
 
@@ -75,6 +80,7 @@ export default function GameScreen() {
           {!PREVIEW_MODE && !COURTYARD_MODE && <RoutineHud showPlace={!HOME_ONLY_MODE} />}
 
           {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && !goal && <RouteHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && !goal && <TaskHud />}
 
           {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && !goal && <ClassHud />}
           {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && !goal && <HomeHud />}
@@ -85,6 +91,7 @@ export default function GameScreen() {
       )}
       {treating && <CasePanel />}
       <LifePanels />
+      {waking && <WakeOverlay />}
 
       {!PREVIEW_MODE && <RotatePrompt />}
 

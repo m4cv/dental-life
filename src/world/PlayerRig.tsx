@@ -9,11 +9,13 @@ import { RUN_SPEED, WALK_SPEED, type Gesture } from '@/character/animations/pose
 import { DEFAULT_QUALITY, GRAPHICS_PROFILES } from '@/config/graphics'
 import { PALETTE } from '@/config/palette'
 import { rigOrder } from './rigOrder'
+import { wakeCamera } from './wakeCamera'
 import { startAction, stepAction, turnToward, type Action } from '@/controls/interaction'
 import { input, readDrive, readStick, resetInput, takeLook } from '@/controls/input'
 import { createPlayer, stepPlayer, wrapAngle, type Bounds, type Collider } from '@/controls/movement'
 import type { Spot } from '@/home/homeLayout'
 import { nearestSpot, type Prompt } from '@/home/routine'
+import { useWakeStore } from '@/state/useWakeStore'
 import { useSettings } from '@/state/useSettings'
 import { useControlStore } from '@/state/useControlStore'
 import { useDriveStore } from '@/state/useDriveStore'
@@ -146,6 +148,8 @@ export function PlayerRig({ config }: { config: RigConfig }) {
   const yawBefore = useRef<number | null>(null)
   /** How far in front of her this action's camera looks (0 when that would be inside a cupboard). */
   const ahead = useRef(0)
+  /** How much the film of her waking up has the camera (1), easing to the usual one (0). */
+  const film = useRef(0)
   const shownPrompt = useRef('')
   const shownProgress = useRef(-1)
   const fineProgress = useRef(-1)
@@ -253,12 +257,31 @@ export function PlayerRig({ config }: { config: RigConfig }) {
         if (group.current) group.current.visible = true
       }
       if (order.at) {
+        // whatever she was doing (sleeping) is over
+        action.current = null
+        gesture.current = null
+        live.id = null
+        yawBefore.current = null
+        close.current = 0
+        shownPrompt.current = ''
+        usePromptStore.setState({ prompt: null, busy: null })
         Object.assign(p, createPlayer(order.at.x, order.at.z, order.at.heading))
         footY.current = config.groundAt ? config.groundAt(p.x, p.z) : groundY
         c.yaw = order.at.cam ?? order.at.heading
         recenterTo.current = null
         lastBody.current = null
       }
+      const wake = order.wake && interaction?.spots.find((q) => q.id === 'wake')
+      if (wake && interaction) {
+        const a = interaction.actionAt(wake)
+        action.current = { ...startAction(wake, a.seconds, a.gesture), phase: 'act' }
+        Object.assign(p, createPlayer(wake.x, wake.z, wake.heading))
+        live.id = 'wake'
+        live.p = 0
+        shownPrompt.current = ''
+        usePromptStore.setState({ prompt: null, busy: null })
+      }
+      if (order.skip && action.current?.spot.id === 'wake') action.current.t = action.current.seconds
       if (order.car && k && vehicle) {
         Object.assign(k, createCar(order.car.x, order.car.z, order.car.heading))
         vehicle.model.place(k, 0)
@@ -356,6 +379,9 @@ export function PlayerRig({ config }: { config: RigConfig }) {
       let faceTo: number | null = null
       const act = action.current
       if (act) {
+        const waking = act.spot.id === 'wake'
+        // she wakes when she can be seen: the clock of the scene waits for her model
+        if (waking && !live.ready) act.t = 0
         const s = stepAction(act, p, dt, c.yaw)
         if (held?.[1]) {
           s.progress = Number(held[1])
@@ -375,7 +401,7 @@ export function PlayerRig({ config }: { config: RigConfig }) {
           live.id = act.spot.id
           live.p = s.progress
           live.seconds = act.seconds
-          if (yawBefore.current === null) {
+          if (yawBefore.current === null && !waking) {
             yawBefore.current = c.yaw
             const stand = anchorAt(act.spot, 0.5)
             const eye = footY.current + (act.gesture === 'sit' || act.gesture === 'eat' ? ACT_CAM.seatedY : ACT_CAM.pivotY)
@@ -407,14 +433,24 @@ export function PlayerRig({ config }: { config: RigConfig }) {
             interaction?.onProgress?.(act.spot, fine)
           }
         }
-        if (s.done) {
+        // she stays in bed while the night falls: the morning's order gets her up
+        if (s.done && act.spot.id === 'bed') {
+          if (usePromptStore.getState().busy) {
+            usePromptStore.setState({ busy: null })
+            interaction?.onDone(act.spot)
+          }
+        } else if (s.done && waking && useWakeStore.getState().phase !== null) {
+          // she smiles at whoever looks until the words are gone
+          if (useWakeStore.getState().phase === 'sleep') interaction?.onDone(act.spot)
+        } else if (s.done) {
+          if (waking) c.yaw = act.spot.heading
           action.current = null
           gesture.current = null
           live.id = null
-          recenterTo.current = yawBefore.current
+          if (!waking) recenterTo.current = yawBefore.current
           yawBefore.current = null
           usePromptStore.setState({ busy: null })
-          interaction?.onDone(act.spot)
+          if (!waking) interaction?.onDone(act.spot)
         }
       } else {
         const stick = readStick()
@@ -431,7 +467,7 @@ export function PlayerRig({ config }: { config: RigConfig }) {
       if (act?.phase === 'act') {
         // exactly on the spot (or onto the chair), so that her hands meet the things
         const to = anchorAt(act.spot, live.p)
-        const kk = 1 - Math.exp(-14 * dt)
+        const kk = act.spot.id === 'wake' ? 1 : 1 - Math.exp(-14 * dt)
         p.x += (to.x - p.x) * kk
         p.z += (to.z - p.z) * kk
       }
@@ -502,6 +538,10 @@ export function PlayerRig({ config }: { config: RigConfig }) {
     const o = cameraOffset(c.yaw, pitch, c.arm)
     camera.position.set(pivot[0] + o[0], pivot[1] + o[1], pivot[2] + o[2])
     camera.lookAt(pivot[0], pivot[1], pivot[2])
+    const phase = useWakeStore.getState().phase
+    if (live.id === 'wake' || phase === 'title') film.current = 1
+    else if (film.current > 0) film.current = Math.max(0, film.current - dt / 1.3)
+    if (film.current > 0) wakeCamera(camera, live.id === 'wake' ? live.p : 1, film.current, p, clock.current)
     const lens = camera as PerspectiveCamera
     // a little wider at speed: the road rushes past
     const fov = fovForAspect(lens.aspect) + (isDriving && k ? (Math.min(Math.abs(k.speed), CAR.maxSpeed) / CAR.maxSpeed) * 6 : 0)

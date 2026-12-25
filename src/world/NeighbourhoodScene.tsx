@@ -27,6 +27,7 @@ import { spawnFromQuery } from '@/home/spawn'
 import { dayFromQuery } from '@/academics/timetable'
 import { restore, saveNow } from '@/save/storage'
 import { useAppStore } from '@/state/useAppStore'
+import { useWakeStore } from '@/state/useWakeStore'
 import { useMapStore } from '@/state/useMapStore'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { useClinicStore } from '@/state/useClinicStore'
@@ -44,6 +45,7 @@ import { CarDriver } from './CarDriver'
 import { CAMPUS_INTERACTION } from './campusInteraction'
 import { HomeLights, HomeMirrors, useHomeAnimation } from './homeShared'
 import { PlayerRig, type RigConfig } from './PlayerRig'
+import { TaskMarker } from './TaskMarker'
 
 /**
  * Colliders are kept in a coarse grid, so the 330-odd colliders of the world cost a handful of
@@ -141,6 +143,7 @@ export function NeighbourhoodScene() {
     if (new URLSearchParams(window.location.search).get('routine') === 'done') store.skipToDoor()
     useMapStore.getState().set(null)
     if (saved) restore(saved)
+    else useWakeStore.getState().begin()
     // the game writes itself down every few seconds, and when the phone turns to something else
     const timer = window.setInterval(saveNow, 8000)
     const hidden = () => document.visibilityState === 'hidden' && saveNow()
@@ -154,6 +157,7 @@ export function NeighbourhoodScene() {
       campus.dispose()
       places.dispose()
       useLifeStore.setState({ on: false, panel: null })
+      useWakeStore.getState().end()
       car.dispose()
     }
   }, [home, street, route, campus, car, places, saved])
@@ -242,6 +246,7 @@ export function NeighbourhoodScene() {
       <Traffic night={STREET_LIGHT.night} near={noise} />
       <Soundscape traffic={noise} />
       <PlayerRig config={rig} />
+      <TaskMarker />
     </>
   )
 }

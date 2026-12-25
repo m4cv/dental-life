@@ -52,6 +52,8 @@ export interface ArmPose {
 
 export interface Pose {
   bodyX: number
+  /** The whole body tipped back from the hips (rad): lying down is about π/2. */
+  recline: number
   bodyY: number
   hipsYaw: number
   torsoPitch: number
@@ -80,6 +82,7 @@ export interface Pose {
 export function createPose(): Pose {
   return {
     bodyX: 0,
+    recline: 0,
     bodyY: 0,
     hipsYaw: 0,
     torsoPitch: 0,
@@ -179,6 +182,26 @@ export function applyGesture(pose: Pose, gesture: Gesture, w: number, time: numb
   pose.headPitch = lerp(pose.headPitch, g.head, k)
   if (gesture === 'sit') applySit(pose, k)
   return pose
+}
+
+/** Hips over the floor while she is on the bed, and how far she tips back (not quite flat: her head is on a pillow). */
+const BED_HIP_Y = 0.67
+const BED_LIE = 1.44
+/** On the bed: legs stretched out on it, sitting up (`lie` 0) or on her back (1). `on` blends it over the pose before. */
+export function applyBed(pose: Pose, on: number, lie: number): void {
+  if (on <= 0) return
+  pose.recline = BED_LIE * lie * on
+  for (const leg of [pose.legL, pose.legR]) {
+    // the legs stay flat on the bed whatever her back does
+    leg.thigh = lerp(leg.thigh, Math.PI / 2 - BED_LIE * lie, on)
+    leg.knee = lerp(leg.knee, 0.06, on)
+    leg.foot = lerp(leg.foot, 0, on)
+  }
+  pose.bodyY = lerp(pose.bodyY, BED_HIP_Y - RIG.hipY, on)
+  pose.bodyX = lerp(pose.bodyX, 0, on)
+  // asleep nothing sways
+  const calm = 1 - on * lie
+  for (const k of ['hipsYaw', 'torsoYaw', 'torsoRoll', 'headYaw', 'headRoll'] as const) pose[k] *= calm
 }
 
 /** Sitting also bends the legs and lowers the body (the other gestures leave them alone). */
@@ -307,6 +330,7 @@ export function solvePose(pose: Pose, speed: number, phase: number, time: number
   pose.bodyY = RIG.ankleY - lowest + lift
   pose.bodyX = sway * cosP + idleW * 0.006 * Math.sin(time * 0.45)
 
+  pose.recline = 0
   pose.hipsYaw = hipsTwist * sinP
   pose.torsoYaw = -0.9 * hipsTwist * sinP
   pose.torsoPitch = lean + idleW * 0.008 * breathe

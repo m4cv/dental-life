@@ -24,6 +24,7 @@ import { useAcademicStore } from '@/state/useAcademicStore'
 import { useClinicStore } from '@/state/useClinicStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { wayTo } from '@/map/places'
+import { useObjectiveStore } from '@/state/useObjectiveStore'
 import { useMapStore } from '@/state/useMapStore'
 import { placeOf } from './MapView'
 import { useRouteStore } from '@/state/useRouteStore'
@@ -182,7 +183,8 @@ export function ClassHud() {
   const guide = next ? (clinic ? guideToClinic(x, z, target) : room ? guideToSeat(x, z, room) : null) : null
   const arrow = useUnwrapped(guide ? Math.round(bearingDegrees(x, z, guide.aim, (camDeg * Math.PI) / 180)) : 0)
   const zone = worldZoneAt(x, z)
-  if (!entered || pending || !CAMPUS_ZONES.has(zone) || !next) return null
+  const other = useObjectiveStore((s) => s.now?.kind === 'task')
+  if (other || !entered || pending || !CAMPUS_ZONES.has(zone) || !next) return null
   if (!guide) return null
   const here = clinic ? zone === 'clinic' : zone === room
   const phase = !here ? 'walk' : clinic && step ? 'prep' : 'seat'
@@ -253,7 +255,8 @@ export function HomeHud() {
   const home = zone === 'home' || zone === 'yard'
   const guide = guideOut(x, z) ?? guideHome(x, z)
   const arrow = useUnwrapped(Math.round(bearingDegrees(x, z, guide.aim, (camDeg * Math.PI) / 180)))
-  if (!doorOpen || pending || !over || home) return null
+  const other = useObjectiveStore((s) => s.now?.kind === 'task')
+  if (other || !doorOpen || pending || !over || home) return null
   const labs = sessionsFor(day).filter((s) => !isAttendable(s)).length
   const classes = attendableOn(day).some((s) => s.kind !== 'lecture')
   const inside = entered && CAMPUS_ZONES.has(zone)

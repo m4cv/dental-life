@@ -12,7 +12,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const HELP: [string, string][] = [
   ['Moving', 'Left thumb anywhere on the left half: walk. Right half: look around. Pinch: zoom. The round arrow turns the view behind her.'],
   ['Doing things', 'Walk close to something and tap the button that appears: the sink, the wardrobe, a chair, a shop door, a person.'],
-  ['The morning', 'Teeth, mirror, coat, breakfast, notebook. Then the front door opens.'],
+  ['The morning', 'One thing at a time: the card on the left says what, the pink pin and the dots on the floor show where.'],
   ['Getting there', 'Your car stands in the lane. Left thumb steers, right thumb has gas and brake. Follow the arrow on the card, or choose a place on the map in your phone.'],
   ['Classes', 'Sit in the first row of the hall on the card. More than 30 minutes late and the door is shut. The lecturer asks a few questions at the end.'],
   ['The clinic', 'Wash your hands, put on mask and gloves, sit at your unit. Ask, examine, decide, then treat: drag the instrument over the rings, or press, hold and let go in the green window.'],

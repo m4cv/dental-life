@@ -9,6 +9,7 @@ import { grades, todayTasks, useLifeStore } from '@/state/useLifeStore'
 import { SettingsPanel } from './SettingsPanel'
 import { MapView } from './MapView'
 import { useCaseStore } from '@/state/useCaseStore'
+import { useWakeStore } from '@/state/useWakeStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
 
 const life = () => useLifeStore.getState()
@@ -158,7 +159,11 @@ function Night({ from, to, tasks }: { from: string; to: string; tasks: DayTask[]
       <ul className="text-sm">
         {tasks.map((t) => <li key={t.id} className={t.done ? 'text-emerald-300' : 'opacity-60'}>{t.done ? '✓' : '○'} {t.text}</li>)}
       </ul>
-      <button type="button" data-testid="wake" disabled={!ready} className="btn-primary !min-h-12 min-w-56 !text-base disabled:opacity-40" onClick={() => (resultsToday(useAcademicStore.getState().day, life().week) ? life().open({ kind: 'certificate' }) : life().close())}>Good morning, {name(to)}</button>
+      <button type="button" data-testid="wake" disabled={!ready} className="btn-primary !min-h-12 min-w-56 !text-base disabled:opacity-40" onClick={() => {
+        if (resultsToday(useAcademicStore.getState().day, life().week)) return life().open({ kind: 'certificate' })
+        life().close()
+        useWakeStore.getState().begin()
+      }}>Good morning, {name(to)}</button>
     </div>
   )
 }
@@ -182,7 +187,10 @@ function Certificate() {
           {line('Patients treated', patients.length ? `${patients.length}, mean mark ${mean}` : 'none')}
           {line('Strongest subject', r.best ? SUBJECT_NAMES[r.best] : '–')}
         </ul>
-        <button type="button" data-testid="certificate-close" className="btn-primary mt-3 !min-h-11 w-full !text-base" onClick={() => life().close()}>Go on living</button>
+        <button type="button" data-testid="certificate-close" className="btn-primary mt-3 !min-h-11 w-full !text-base" onClick={() => {
+          life().close()
+          useWakeStore.getState().begin()
+        }}>Go on living</button>
       </div>
     </div>
   )

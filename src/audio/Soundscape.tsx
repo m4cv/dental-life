@@ -15,6 +15,8 @@ import { loop, pauseSound, play, quiet } from './sound'
 
 /** Sounds at a moment of an action: [when it passes this progress, what]. */
 const CUES: Record<string, [number, Parameters<typeof play>[0]][]> = {
+  wake: [[0.02, 'beep'], [0.035, 'beep'], [0.08, 'beep'], [0.095, 'beep'], [0.14, 'beep'], [0.155, 'beep'], [0.22, 'click'], [0.38, 'cloth'], [0.72, 'cloth']],
+  bed: [[0.1, 'cloth'], [0.35, 'cloth'], [0.6, 'cloth']],
   dress: [[0.1, 'door'], [0.35, 'cloth'], [0.54, 'cloth'], [0.72, 'cloth'], [0.9, 'door']],
   mirror: [[0.2, 'cloth'], [0.42, 'cloth']],
   eat: [[0.22, 'bite'], [0.27, 'bite'], [0.38, 'bite'], [0.43, 'bite'], [0.54, 'bite'], [0.6, 'bite'], [0.76, 'sip'], [0.8, 'sip']],

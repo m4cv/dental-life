@@ -10,11 +10,10 @@ import { usePromptStore } from '@/state/usePromptStore'
 import { useRouteStore } from '@/state/useRouteStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import { rigOrder } from '@/world/rigOrder'
+import { SAVING } from './saving'
 import { SAVE_KEY, SAVE_VERSION, parseSave, type SaveData } from './save'
 
-/** The test addresses (?at=, ?routine= …) are not somebody's game: they never write, unless ?save=1 says so. */
-const QUERY = new URLSearchParams(window.location.search)
-export const SAVING = [...QUERY.keys()].every((k) => k === 'debug' || k === 'save') || QUERY.get('save') === '1'
+export { SAVING } from './saving'
 
 export function loadSave(): SaveData | null {
   try {
