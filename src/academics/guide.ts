@@ -152,7 +152,7 @@ function viaCorridor(x: number, z: number, zone: ReturnType<typeof campusZoneAt>
   if (zone === 'clinic') {
     const d = clinicDescent(x, z, 'door')
     const out: Point[] = [CLINIC_DOOR_OUT, ...tail]
-    if (d.arrived) return go(here, out, 'Leave the clinic into the corridor', extra)
+    if (d.arrived || (x > CLINIC_DOOR_IN.x - 0.1 && Math.abs(z - DOORS.clinicZ) < 0.9)) return go(here, out, 'Leave the clinic into the corridor', extra)
     return { aim: d.aim, remaining: d.remaining + chain(CLINIC_DOOR_IN, out) + extra, text: 'Leave the clinic into the corridor' }
   }
   // behind the building (the courtyard and its door): in through the back door
@@ -355,4 +355,15 @@ export function bearingDegrees(x: number, z: number, aim: Point, camYaw: number)
   // the same convention as the route arrow: the camera's right-hand side is (-cos yaw, sin yaw)
   const right = dx * -Math.cos(camYaw) + dz * Math.sin(camYaw)
   return (Math.atan2(right, ahead) * 180) / Math.PI
+}
+
+/** The way out of the building to the forecourt, from any room (Stage 12: the way home); null when she is already outside. */
+export function guideOut(x: number, z: number): Guide | null {
+  const zone = campusZoneAt(x, z)
+  const here: Point = { x, z }
+  const text = 'Go out through the main entrance'
+  if (zone === 'lobby') return go(here, z < DOORWAY.z - 1.2 && Math.abs(x - DOORWAY.x) > 1.6 ? [LOBBY, DOORWAY, STEPS_FOOT] : z < DOORWAY.z - 0.8 ? [DOORWAY, STEPS_FOOT] : [STEPS_FOOT], text)
+  if (zone === 'corridor') return go(here, Math.abs(x - ARCH.x) < 0.9 ? [LOBBY, DOORWAY, STEPS_FOOT] : [ARCH, LOBBY, DOORWAY, STEPS_FOOT], text)
+  if (zone) return viaCorridor(x, z, zone, [ARCH, LOBBY, DOORWAY, STEPS_FOOT], 0)
+  return null
 }

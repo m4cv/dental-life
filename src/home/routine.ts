@@ -59,7 +59,12 @@ export interface RoutineState {
   done: StepId[]
   minutes: number
   doorOpen: boolean
+  /** Friday: no coat and no bag today. */
+  free?: boolean
 }
+
+/** The steps of this morning: on a free day she needs neither the coat nor the notebook. */
+export const stepsFor = (s: RoutineState): RoutineStep[] => (s.free ? ROUTINE_STEPS.filter((x) => x.id !== 'dress' && x.id !== 'pack') : ROUTINE_STEPS)
 
 export function initialRoutine(): RoutineState {
   return { done: [], minutes: START_MINUTES, doorOpen: false }
@@ -77,7 +82,7 @@ export function completeStep(s: RoutineState, id: StepId): RoutineState {
 }
 
 export function routineComplete(s: RoutineState): boolean {
-  return ROUTINE_STEPS.every((step) => s.done.includes(step.id))
+  return stepsFor(s).every((step) => s.done.includes(step.id))
 }
 
 /** The door only opens once everything is done. */
@@ -128,10 +133,10 @@ export function promptFor(spot: Spot, s: RoutineState): Prompt | null {
       id: 'door',
       label: 'Leave home',
       enabled: false,
-      note: `Finish your morning routine first (${s.done.length} of ${ROUTINE_STEPS.length})`,
+      note: `Finish your morning routine first (${s.done.length} of ${stepsFor(s).length})`,
     }
   }
   if (!isHomeSpotId(spot.id)) return null
-  if (s.done.includes(spot.id)) return null
+  if (s.done.includes(spot.id) || s.doorOpen || !stepsFor(s).some((x) => x.id === spot.id)) return null
   return { id: spot.id, label: stepById(spot.id).prompt, enabled: true }
 }

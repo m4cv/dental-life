@@ -8,7 +8,10 @@ import { caseProgress, useCaseStore } from '@/state/useCaseStore'
 import { useClinicStore } from '@/state/useClinicStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import { CLINIC_PREP, CLINIC_SEAT, LECTURE_SEATS } from '@/university/uniLayout'
+import { isLifeSpot, LIFE_SPOTS } from '@/life/places'
+import { useLifeStore } from '@/state/useLifeStore'
 import { INTERACTION } from './homeShared'
+import { lifeAction, lifeDone, lifeProgress, lifePrompt, lifeStart } from './lifeInteraction'
 import type { RigInteraction } from './PlayerRig'
 
 // Stage 9: the morning's spots plus a seat in each lecture hall. Pressing the button at a seat sits her down for the
@@ -48,8 +51,9 @@ function offerAt(id: SeatId) {
 const endOf = (sessionId: string): number => sessionById(sessionId)?.end ?? 0
 
 export const CAMPUS_INTERACTION: RigInteraction = {
-  spots: [...SPOTS, ...SEAT_SPOTS, ...CLINIC_SPOTS],
+  spots: [...SPOTS, ...SEAT_SPOTS, ...CLINIC_SPOTS, ...LIFE_SPOTS],
   promptAt: (spot) => {
+    if (isLifeSpot(spot.id)) return lifePrompt(spot)
     if (isClinicStepId(spot.id)) {
       const p = prepPrompt(spot.id, useClinicStore.getState().prep)
       return p ? { id: spot.id, label: p.label, enabled: p.enabled, note: p.note } : null
@@ -60,6 +64,7 @@ export const CAMPUS_INTERACTION: RigInteraction = {
     return prompt
   },
   actionAt: (spot) => {
+    if (isLifeSpot(spot.id)) return lifeAction(spot)
     if (isClinicStepId(spot.id)) {
       const step = stepOf(spot.id)
       return { seconds: step.seconds, gesture: step.gesture }
@@ -71,6 +76,7 @@ export const CAMPUS_INTERACTION: RigInteraction = {
     return { seconds: s ? lectureSeconds(Math.max(now, s.start), s.end) : 1, gesture: 'sit' }
   },
   onStart: (spot) => {
+    if (isLifeSpot(spot.id)) lifeStart()
     if (!isSeatId(spot.id)) return
     const s = offerAt(spot.id).session
     if (s && useAcademicStore.getState().begin(s.id, useRoutineStore.getState().routine.minutes) && spot.id === 'seat-clinic') useCaseStore.getState().open(s.id)
@@ -78,11 +84,16 @@ export const CAMPUS_INTERACTION: RigInteraction = {
   // Stage 11: a patient sits in her chair, and the session goes on as the case does
   progressOf: (spot) => (spot.id === 'seat-clinic' ? caseProgress() : null),
   onProgress: (spot, progress) => {
+    if (isLifeSpot(spot.id)) lifeProgress(spot, progress)
     if (!isSeatId(spot.id)) return
     const pending = useAcademicStore.getState().pending
     if (pending) useRoutineStore.getState().advanceTo(lectureClock(pending, endOf(pending.sessionId), progress))
   },
   onDone: (spot) => {
+    if (isLifeSpot(spot.id)) {
+      lifeDone(spot)
+      return
+    }
     if (isClinicStepId(spot.id)) {
       const step = stepOf(spot.id)
       const routine = useRoutineStore.getState()
@@ -103,6 +114,7 @@ export const CAMPUS_INTERACTION: RigInteraction = {
     // the session is over: the gloves and the mask come off, the next one starts from the sink again
     if (spot.id === 'seat-clinic') useClinicStore.getState().reset()
     const mark = pending.mark === 'present' ? 'marked present' : 'marked late'
+    if (s.kind === 'lecture') useLifeStore.getState().afterLecture(s.id)
     useRoutineStore.getState().say(`${sessionTitle(s)} · ${PLACE_NAMES[s.place]} · until ${formatTime(s.end)} · ${mark}`)
   },
 }

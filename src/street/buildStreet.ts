@@ -2,6 +2,7 @@
 // buildings of both lanes and Ninety Street, the walled yard around the home with its gate and roof,
 // street lamps, palms, bins and the barriers. Three.js only; no React. Positions come from
 // streetLayout.ts, the same data the physics uses.
+import { glows } from '../environment/glow.ts'
 import { Group, Material, MeshStandardMaterial, type Texture } from 'three'
 import { datePalm, plantMaterials } from '../environment/plants.ts'
 import { surfaced } from '../environment/surface.ts'
@@ -39,7 +40,7 @@ export function materials() {
     leg: std('#6b6b6e', 0.6, 0.4),
     pole: std('#5c6168', 0.55, 0.5),
     lampHead: std('#8a9097', 0.5, 0.4),
-    lampGlow: new MeshStandardMaterial({ color: '#fff4d2', emissive: '#ffe9b0', emissiveIntensity: 0.55, roughness: 0.5 }),
+    lampGlow: glows(new MeshStandardMaterial({ color: '#fff4d2', emissive: '#ffe9b0', roughness: 0.5 }), 0.55, 5),
     plants: plantMaterials(),
     bin: std('#2f6e40', 0.7),
     binLid: std('#1f4a2b', 0.7),
@@ -47,7 +48,13 @@ export function materials() {
     plain: TINTS.map((c) => std(c, 0.95)),
     upper: TINTS.flatMap((_, t) => [0, 1].map((v) => tex(upperBayTexture(t, v)))),
     ground: TINTS.map((_, t) => tex(groundBayTexture(t))),
-    shop: [0, 1, 2, 3, 4].map((a) => tex(shopBayTexture(a))),
+    // the shops are lit in the evening: the picture of the front shines by itself, the shuttered ones hardly
+    shop: [0, 1, 2, 3, 4].map((a) => {
+      const m = tex(shopBayTexture(a))
+      m.emissive.set('#ffd9a0')
+      m.emissiveMap = m.map
+      return glows(m, 0, a >= 3 ? 0.85 : 0.1)
+    }),
   }
 }
 export type Mats = ReturnType<typeof materials>

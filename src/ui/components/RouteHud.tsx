@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { formatClock } from '@/home/routine'
+import { nextSession } from '@/academics/attendance'
+import { useAcademicStore } from '@/state/useAcademicStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { useRouteStore } from '@/state/useRouteStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
@@ -29,7 +31,11 @@ export function RouteHud() {
   const z = usePlayerStore((s) => s.z)
   const camDeg = usePlayerStore((s) => s.camDeg)
   const arrow = useUnwrapped(Math.round(arrowDegrees(x, z, (camDeg * Math.PI) / 180)))
-  if (!doorOpen || entered) return null
+  const day = useAcademicStore((s) => s.day)
+  const record = useAcademicStore((s) => s.record)
+  const now = useRoutineStore((s) => s.routine.minutes)
+  // nothing left to attend: the way home is shown instead
+  if (!doorOpen || entered || nextSession(day, now, record) === null) return null
   const style = { top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 5rem)' }
   if (arrivedAt !== null) {
     return (

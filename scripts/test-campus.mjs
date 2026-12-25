@@ -270,7 +270,7 @@ check('the courtyard has two lawns inside hedges, benches along both wings, two 
 check('the lawns, the planter and the tables lie inside the courtyard and do not touch the path down the middle (x −164..−156)', UNI_LAWNS.every((l) => within(l, UNI_COURT) && (l.x1 < -164 || l.x0 > -156)) && UNI_COURT_PALM.x - UNI_COURT_PALM.planterR > -164 + 1 - EPS)
 
 // ---- people ------------------------------------------------------------------------------------------------------
-check('there are 22 people, with unique ids, spread over the lobby, the halls, the corridor, the office, the courtyard and the clinic', UNI_PEOPLE.length === 22 && new Set(UNI_PEOPLE.map((p) => p.id)).size === 22 && ['lobby', 'corridor', 'hall1', 'hall2', 'office', 'courtyard', 'clinic'].every((w) => UNI_PEOPLE.some((p) => p.where === w)))
+check('there are 23 people, with unique ids, spread over the lobby, the halls, the corridor, the office, the courtyard and the clinic', UNI_PEOPLE.length === 23 && new Set(UNI_PEOPLE.map((p) => p.id)).size === 23 && ['lobby', 'corridor', 'hall1', 'hall2', 'office', 'courtyard', 'clinic'].every((w) => UNI_PEOPLE.some((p) => p.where === w)))
 check('each person stands or sits inside the place they belong to', (() => {
   const room = (w) => (w === 'courtyard' ? UNI_COURT : w === 'clinic' ? CLINIC : roomById(w).rect)
   const bad = UNI_PEOPLE.filter((p) => !inRect(room(p.where), p.x, p.z))

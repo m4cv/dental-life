@@ -22,6 +22,7 @@ small, typed interfaces. Folders marked *(empty)* hold only a `.gitkeep` until t
 | `vehicle/` | `carPhysics.ts` (pure bicycle-model driving and collisions), `carLayout.ts` (parking place, `?car=` / `?drive=1`), `buildCar.ts` (the model) | Stage 6 |
 | `university/` | The campus: `uniLayout.ts` (pure: the compound, the main building's walls with their doorways, rooms, furniture, people, colliders, the floor height under her feet, `insideBuilding`, `enteredBuilding`, the place chip), `uniTextures.ts` (canvas: floors, ceilings, walls, grass, facade, boards, people's clothes), `buildCampus.ts` (the 3D building, the courtyard and the people) | Stage 8 |
 | `academics/` | The timetable and attendance: `timetable.ts` (pure: the real weekly timetable of Group B as data, days, subjects, places, `sessionsFor`, `attendableOn`), `attendance.ts` (pure: present / late / shut-door rules, what a seat offers, how a lecture or a clinic session runs the clock, `nextSession`, `sessionCounts`), `guide.ts` (pure: the way from anywhere in the compound to her seat, or to the clinic's sink and stool), `clinic.ts` (pure: the three getting-ready steps and what the stool at her dental unit offers) | Stages 9, 10 |
+| `life/` | Daily life: needs, week, shops, quizzes, people, places (rules pure; `buildPlaces.ts` is the 3D) | Stage 12 |
 | `npcs/` | Students, instructors, patients, shopkeepers | Stages 8–12 *(empty)* |
 | `missions/` | Lectures, exams, assignments, daily missions | Stages 9 & 12 *(empty)* |
 | `clinic/` | Patients, cases, instruments, the 3D mouth (the clinic *room* and its rules are in `university/` and `academics/clinic.ts`) | Stage 11 |
@@ -183,6 +184,14 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **The mouth** (`clinic/mouth.ts`, `toolModels.ts`): an arch in centimetres built in code from real tooth widths; each tooth is a height field with cusps and grooves that `MouthLook` cuts, fills, crowns or lifts out; the gum is one sheet swept along the arch. The upper arch is the same turned over. `MouthView` draws it INSTEAD of the world (frame priority 1), so a phone never draws both, and runs the finger work.
 * **Around it.** `useCaseStore` holds the running case and the marks; `RigInteraction.progressOf` lets the case decide how far the session is; `ui/CasePanel.tsx` is the whole interface; `npcs/Patients.tsx` lays the patients in the chairs (`recline-*` in `people.glb`).
 * **Tests.** `scripts/test-cases.mjs` plays every case well and badly on Node; `scripts/play-case.mjs out id,id` plays them in a browser by touch and takes pictures.
+
+## Daily life (Stage 12, v0.12.0)
+
+* **Rules** (`life/life.ts`, `quiz.ts`, `questions.ts`, `people.ts`, `places.ts`, pure): needs, waking up, the week with Friday, shops and prices, what to study, the grade book, the tasks of a day, who says what. `state/useLifeStore.ts` holds it and listens to the clock (`useRoutineStore`), so whoever moves the clock moves hunger and energy too. `morning()` is the one place where a day turns over.
+* **Spots.** `LIFE_SPOTS` join the others in `campusInteraction.ts` through `world/lifeInteraction.ts`. The rig now offers the nearest spot that HAS an offer, so two spots may share a place at different hours (breakfast and dinner). `world/rigOrder.ts` is the letter box to move her or the car from outside the rig.
+* **Light.** `environment/daytime.ts` (pure) gives sun, sky, fog and lamp strength for a minute; `SkyLight` draws each of the three skies once; `glow.ts` collects the materials that shine at night. The three home lights become the three nearest street lamps outdoors at night, so no light is added.
+* **Way home.** `streets/homeRoute.ts` and `guideOut` in `academics/guide.ts`.
+* **Tests.** `scripts/test-life.mjs`; `scripts/play-week.mjs out` plays an evening, a night, Friday, Saturday, a lecture with its quiz, a talk and a lunch in the browser.
 
 ## Checks on every push (since Stage 8)
 

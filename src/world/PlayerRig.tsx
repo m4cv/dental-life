@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { DirectionalLight, Group, PerspectiveCamera } from 'three'
+import { Color, type DirectionalLight, type Group, type PerspectiveCamera } from 'three'
 import { anchorAt } from '@/actions/choreo'
 import { live } from '@/actions/live'
 import { CAM, CAM_INDOOR, applyLook, cameraOffset, createCam, easeArm, fovForAspect, indoorPitch, safeDistance } from '@/camera/followCamera'
@@ -8,6 +8,7 @@ import { PlayerCharacter } from '@/character/PlayerCharacter'
 import { RUN_SPEED, WALK_SPEED, type Gesture } from '@/character/animations/pose'
 import { DEFAULT_QUALITY, GRAPHICS_PROFILES } from '@/config/graphics'
 import { PALETTE } from '@/config/palette'
+import { rigOrder } from './rigOrder'
 import { startAction, stepAction, turnToward, type Action } from '@/controls/interaction'
 import { input, readDrive, readStick, resetInput, takeLook } from '@/controls/input'
 import { createPlayer, stepPlayer, wrapAngle, type Bounds, type Collider } from '@/controls/movement'
@@ -79,10 +80,12 @@ export interface RigConfig {
   onTravel?: (metres: number, x: number, z: number) => void
   /** Wanted camera distance when a game starts (the player can pinch to change it). */
   camDist?: number
-  sun: { offset: readonly [number, number, number]; intensity: number; half: number; far?: number }
+  sun: { offset: readonly [number, number, number]; intensity: number; color?: string; half: number; far?: number }
   /** The sun can change with where she is (indoors / outdoors); the change is eased. */
-  sunAt?: (x: number, z: number) => { offset: readonly [number, number, number]; intensity: number }
+  sunAt?: (x: number, z: number) => { offset: readonly [number, number, number]; intensity: number; color?: string }
   interaction?: RigInteraction
+  /** True while she is too tired to run. */
+  weary?: () => boolean
   vehicle?: RigVehicle
 }
 
@@ -130,6 +133,7 @@ export function PlayerRig({ config }: { config: RigConfig }) {
   /** How far the camera is tipped over her own pitch when the space is tight (eased, so it never jumps). */
   const boost = useRef(0)
   const sunNow = useRef({ offset: [...sunCfg.offset] as [number, number, number], intensity: sunCfg.intensity })
+  const tint = useRef(new Color(PALETTE.sun))
   const recenterTo = useRef<number | null>(null)
   const readoutClock = useRef(0)
   /** Where the body was last frame and how far it has gone since the last report (a jump of 12 m or more cannot be a frame of driving, so it is not counted). */
@@ -238,6 +242,30 @@ export function PlayerRig({ config }: { config: RigConfig }) {
     const camZ = isDriving && k ? k.z : p.z
     const camColliders = config.cameraColliders ? config.cameraColliders(camX, camZ) : isDriving && vehicle && k ? vehicle.colliders(k.x, k.z) : footColliders
 
+    // ---- something outside the rig moves her: waking up in bed, a saved game ----
+    const order = rigOrder.take()
+    if (order) {
+      if (driving.current && vehicle) {
+        driving.current = false
+        vehicle.model.setDriverVisible(false)
+        useDriveStore.setState({ driving: false, kmh: 0, gear: 'D' })
+        if (group.current) group.current.visible = true
+      }
+      if (order.at) {
+        Object.assign(p, createPlayer(order.at.x, order.at.z, order.at.heading))
+        footY.current = config.groundAt ? config.groundAt(p.x, p.z) : groundY
+        c.yaw = order.at.cam ?? order.at.heading
+        recenterTo.current = null
+        lastBody.current = null
+      }
+      if (order.car && k && vehicle) {
+        Object.assign(k, createCar(order.car.x, order.car.z, order.car.heading))
+        vehicle.model.place(k, 0)
+      }
+    }
+    if (k) Object.assign(rigOrder.car, { x: k.x, z: k.z, heading: k.heading })
+    rigOrder.heading = p.heading
+
     // ---- camera input: drag / pinch / wheel, and the recenter button ----
     const look = takeLook()
     if (look.dx !== 0 || look.dy !== 0 || look.zoom !== 0) {
@@ -288,8 +316,12 @@ export function PlayerRig({ config }: { config: RigConfig }) {
       // ================= on foot =================
       // ---- interaction: offer a prompt, start an action when asked ----
       if ((interaction || vehicle) && !action.current) {
-        const spot = interaction ? nearestSpot(p.x, p.z, interaction.spots) : null
-        let prompt = spot && interaction ? interaction.promptAt(spot) : null
+        // the nearest place that has something to offer now (two can share a spot at different times of the day)
+        const reach = interaction ? interaction.spots.filter((q) => Math.abs(q.x - p.x) < 2 && Math.abs(q.z - p.z) < 2 && Math.hypot(q.x - p.x, q.z - p.z) <= q.radius) : []
+        const offers = reach.map((q) => ({ q, prompt: interaction?.promptAt(q) ?? null })).filter((o) => o.prompt)
+        const able = offers.filter((o) => o.prompt?.enabled)
+        const spot = nearestSpot(p.x, p.z, (able.length ? able : offers).map((o) => o.q))
+        let prompt = offers.find((o) => o.q === spot)?.prompt ?? null
         let carPrompt = false
         if (!prompt && vehicle && k && distanceToCar(p.x, p.z, k) <= ENTER_REACH) {
           prompt = { id: 'car', label: 'Get in car', enabled: true }
@@ -386,7 +418,7 @@ export function PlayerRig({ config }: { config: RigConfig }) {
         const stick = readStick()
         sx = stick[0]
         sy = stick[1]
-        maxSpeed = useControlStore.getState().run || input.keyRun ? RUN_SPEED : WALK_SPEED
+        maxSpeed = (useControlStore.getState().run || input.keyRun) && !(config.weary?.() ?? false) ? RUN_SPEED : WALK_SPEED
       }
       // the parked car is in the way (a car she is not sitting in is an obstacle)
       const walkColliders = vehicle && k ? [...footColliders, ...carColliders(k)] : footColliders
@@ -421,6 +453,7 @@ export function PlayerRig({ config }: { config: RigConfig }) {
       for (let i = 0; i < 3; i++) now.offset[i] += (goal.offset[i] - now.offset[i]) * kk
       now.intensity += (goal.intensity - now.intensity) * kk
       light.intensity = now.intensity
+      if (goal.color) light.color.lerp(tint.current.set(goal.color), kk)
       light.position.set(camX + now.offset[0], baseY + now.offset[1], camZ + now.offset[2])
       light.target.position.set(camX, baseY, camZ)
       light.target.updateMatrixWorld()

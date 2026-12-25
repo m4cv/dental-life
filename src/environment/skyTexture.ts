@@ -1,9 +1,17 @@
 // The sky of Aden on a clear morning: a panorama drawn in code (no download), used as the background and, filtered by
 // three.js, as the light that comes from every side (reflections in glass, metal and paint, soft fill in the shadows).
+import type { SkyId } from './daytime'
 import { CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace } from 'three'
 
 /** Colour at the horizon: the fog has the same one, so the far end of a street melts into the sky. */
 export const HORIZON = '#dfe6e6'
+
+/** Zenith, middle, horizon, ground, the glow round the sun (or the moon), and the clouds. */
+const LOOKS: Record<SkyId, string[]> = {
+  day: ['#2f74c4', '#79b0e2', HORIZON, '#b7a88a', '#fff0cf', '#fffdf9'],
+  gold: ['#35548c', '#b98f98', '#f3b27c', '#8a6a4e', '#ffd9a0', '#ffc9a4'],
+  night: ['#070b18', '#101a33', '#26304a', '#15161c', '#dfe8ff', '#2c3650'],
+}
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
@@ -43,7 +51,8 @@ function lattice(px: number, py: number, seed: number): (x: number, y: number) =
  * `sun` is the direction of the sun (it does not need to be a unit vector). `light` gives the version that lights the world: paler
  * and warmer than what the eye sees, because in a town most of the light in the shadows has bounced off sand and pale walls.
  */
-export function skyTexture(sun: readonly [number, number, number], w = 1024, light = false): CanvasTexture {
+export function skyTexture(sun: readonly [number, number, number], w = 1024, light = false, id: SkyId = 'day'): CanvasTexture {
+  const look = LOOKS[id]
   const h = w / 2
   const c = document.createElement('canvas')
   c.width = w
@@ -53,11 +62,8 @@ export function skyTexture(sun: readonly [number, number, number], w = 1024, lig
   const img = g.createImageData(w, h)
   const len = Math.hypot(...sun)
   const sd = sun.map((v) => v / len)
-  const top = hex('#2f74c4')
-  const mid = hex('#79b0e2')
-  const low = hex(HORIZON)
-  const ground = hex('#b7a88a')
-  const warm = hex('#fff0cf')
+  const [top, mid, low, ground, warm, cloud] = look.map(hex)
+  const night = id === 'night'
   const oct = [lattice(14, 14, 3), lattice(30, 28, 5), lattice(64, 60, 7), lattice(130, 120, 11), lattice(260, 240, 13)]
   for (let y = 0; y < h; y++) {
     const lat = (0.5 - (y + 0.5) / h) * Math.PI
@@ -80,13 +86,18 @@ export function skyTexture(sun: readonly [number, number, number], w = 1024, lig
         const n = oct[0](u, v) * 0.42 + oct[1](u, v) * 0.27 + oct[2](u, v) * 0.16 + oct[3](u, v) * 0.1 + oct[4](u, v) * 0.05
         const cover = smooth(0.53, 0.74, n) * smooth(0.015, 0.12, sy) * (1 - smooth(0.7, 1, sy))
         const lit = clamp01(0.86 + 0.14 * toSun + (oct[2](u, v + 0.02) - oct[2](u, v)) * 0.5)
-        col = mix(col, [255 * lit, 253 * lit, 249 * lit], cover * 0.82)
+        col = mix(col, cloud.map((v) => v * lit), cover * (night ? 0.35 : 0.82))
+        // stars, away from the horizon and the clouds
+        if (night && !light && sy > 0.08) {
+          const s = Math.imul((x * 73856093) ^ (y * 19349663), 83492791) >>> 0
+          if (s % 997 < 2) col = mix(col, [235, 240, 255], (1 - cover) * (0.35 + (s % 13) / 20))
+        }
       } else {
         col = mix(low, ground, smooth(0, 0.12, -sy))
       }
       if (light) {
         const grey = col[0] * 0.3 + col[1] * 0.55 + col[2] * 0.15
-        col = mix(col, [grey * 1.02, grey * 0.985, grey * 0.94], 0.74)
+        col = mix(col, [grey * 1.02, grey * 0.985, grey * 0.94], night ? 0.3 : 0.74)
       }
       const o = (y * w + x) * 4
       img.data[o] = col[0]

@@ -297,6 +297,7 @@ export const FURNITURE: Furn[] = (() => {
     out.push(furn(`bench-e-${z0}`, 'bench', R(-138.7, -138.2, z0, z0 + 1.6), 0.45, 'W'))
   }
   const tables: Rect[] = [R(-179.5, -177, -520.5, -519.5), R(-175, -172.5, -520.5, -519.5), R(-149.5, -147, -520.5, -519.5), R(-145, -142.5, -520.5, -519.5)]
+  out.push(furn('kiosk-counter', 'counter', R(-171.6, -168.6, -520.6, -520.0), 1.05))
   tables.forEach((r, i) => out.push(furn(`table-${i}`, 'table', r, 0.8)))
   return out
 })()
@@ -351,6 +352,8 @@ export const UNI_PEOPLE: Person[] = [
   P('court-c', 'courtyard', 'sit', -138.45, -504.7, W, 4),
   P('kiosk-a', 'courtyard', 'sit', -178.8, -518.9, N, 3),
   P('kiosk-b', 'courtyard', 'sit', -148.4, -518.9, N, 5),
+  // behind the kiosk's counter
+  P('kiosk-man', 'courtyard', 'stand', -170.1, -521.15, 0, 1),
   P('court-d', 'courtyard', 'stand', -163.5, -503.0, E, 2),
   P('court-e', 'courtyard', 'stand', -162.7, -503.3, W, 6),
   // the clinic (Stage 10): the supervising doctor, two students at their units and one in the aisle

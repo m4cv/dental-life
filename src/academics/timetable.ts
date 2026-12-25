@@ -9,7 +9,8 @@
 // "Prosthodontic Lab" are clinical or lab sessions for the groups named in brackets (A to E) — Orthodontics 1 lab
 // has one group per slot.
 
-export type DayId = 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu'
+/** Friday has no classes: it is not in DAYS, but it is a day of the game since Stage 12. */
+export type DayId = 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
 /** The teaching week runs from Saturday to Thursday; Friday is the weekend. */
 export const DAYS: readonly { id: DayId; name: string; short: string }[] = [
   { id: 'sat', name: 'Saturday', short: 'Sat' },
@@ -137,7 +138,8 @@ export const SESSIONS: readonly Session[] = [
   lecture('thu-research', 'thu', hm(12), hm(14), 'research', 'Dr. Omar Rageh', 'hall-313'),
 ]
 
-export const dayById = (id: DayId) => DAYS.find((d) => d.id === id) as (typeof DAYS)[number]
+const FRIDAY: (typeof DAYS)[number] = { id: 'fri', name: 'Friday', short: 'Fri' }
+export const dayById = (id: DayId): (typeof DAYS)[number] => DAYS.find((d) => d.id === id) ?? FRIDAY
 
 export function isDayId(v: unknown): v is DayId {
   return DAYS.some((d) => d.id === v)
@@ -180,5 +182,5 @@ export const sessionById = (id: string): Session | undefined => SESSIONS.find((s
 /** Reads ?day=sat|sun|… (a test aid and a shortcut); null when it is missing or wrong. */
 export function dayFromQuery(search: string): DayId | null {
   const v = new URLSearchParams(search).get('day')?.toLowerCase().slice(0, 3)
-  return isDayId(v) ? v : null
+  return isDayId(v) || v === 'fri' ? v : null
 }

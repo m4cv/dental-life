@@ -209,7 +209,7 @@ const toSpot = async (x, z, path = []) => {
 
 // A quick look (set CLI_DIAG=1, or put [diag] in the commit message): inside the clinic, at the sink and at the stool.
 if (process.env.LEC_DIAG || process.env.CLI_DIAG) {
-  const d = await open('cases=off&routine=done&day=tue&at=-183.4,-488.1,-90')
+  const d = await open('cases=off&quiz=off&routine=done&day=tue&at=-183.4,-488.1,-90')
   await p4.waitForTimeout(4000)
   console.log(`info  diag: at ${fmt4(d)} now ${fmt4(await read4())}, zone ${await zone()}`)
   console.log(`info  diag: screen text ${JSON.stringify(((await p4.evaluate(() => document.body.innerText)) || '').replace(/\s+/g, ' ').slice(0, 600))}`)
@@ -225,7 +225,7 @@ if (process.env.LEC_DIAG || process.env.CLI_DIAG) {
 try {
   // ---- 1. Tuesday morning: from the corridor to the door, and the room ----
   console.log('\n--- 1. Tuesday: the corridor, the door, the room ---')
-  const a = await open('cases=off&routine=done&day=tue&at=-172,-488.1,-90')
+  const a = await open('cases=off&quiz=off&routine=done&day=tue&at=-172,-488.1,-90')
   check('Tuesday: the clock says Tue 07:00', !!a && (await weekday()) === 'Tue' && (await clockText()) === '07:00', `${await weekday()} ${await clockText()}`)
   check('she starts in the corridor', await waitZone('corridor'))
   await p4.getByTestId('class-hud').waitFor({ timeout: 8000 }).catch(() => {})
@@ -303,7 +303,7 @@ try {
 
   // ---- 5. Thursday: the second session needs the routine again ----
   console.log('\n--- 5. Thursday: two clinic sessions, then a lecture ---')
-  const t = await open('cases=off&routine=done&prep=done&day=thu&at=-184,-493.75,-90')
+  const t = await open('cases=off&quiz=off&routine=done&prep=done&day=thu&at=-184,-493.75,-90')
   check('Thursday: the clock says Thu, in the clinic, ready (prep=done)', !!t && (await weekday()) === 'Thu' && (await waitZone('clinic')) && (await chips()) === 'true/true/true', `${await weekday()} ${await chips()}`)
   const t1 = await toSpot(-186.3, -493.75)
   check('the stool offers Oral Surgery 1 (08:00–10:00), enabled', t1 === 'Attend: Oral Surgery 1' && (await btn().isEnabled()), `${t1}`)
@@ -317,7 +317,7 @@ try {
 
   // ---- 6. Monday: no clinic ----
   console.log('\n--- 6. Monday: no clinic session ---')
-  const mo = await open('cases=off&routine=done&prep=done&day=mon&at=-184,-493.75,-90')
+  const mo = await open('cases=off&quiz=off&routine=done&prep=done&day=mon&at=-184,-493.75,-90')
   check('Monday: in the clinic', !!mo && (await weekday()) === 'Mon' && (await waitZone('clinic')))
   await toSpot(-186.3, -493.75)
   check('the stool is greyed out: no clinic session today', !(await btn().isEnabled().catch(() => true)) && /No clinic session today/.test(await note()), `${await label()} · ${await note()}`)

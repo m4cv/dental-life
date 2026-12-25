@@ -48,7 +48,7 @@ check('Group B on Wednesday: two lectures in Hall 313 (Oral Medicine 1, Oral Sur
 check('Group B on Thursday: Oral Surgery 1 and Periodontology 1 in the clinic, then Research Methodology in Hall 313', sessionsFor('thu').length === 3 && lecturesOn('thu').length === 1 && lecturesOn('thu')[0].subjects[0] === 'research' && lecturesOn('thu')[0].start === hm(12))
 check('nine lectures in the week for Group B', DAYS.reduce((n, d) => n + lecturesOn(d.id).length, 0) === 9)
 check('doctor names and times read well', sessionDoctors(by('sat-perio1')) === 'Dr. Abeer Barehim' && sessionDoctors(by('sun-endo3')) === 'Department Staff' && formatTime(hm(8, 5)) === '08:05' && PLACE_NAMES['hall-313'] === 'Hall 313')
-check('?day= picks a day by its first three letters, case-blind; nonsense gives null', dayFromQuery('?day=mon') === 'mon' && dayFromQuery('?day=Thursday') === 'thu' && dayFromQuery('?day=fri') === null && dayFromQuery('') === null)
+check('?day= picks a day by its first three letters, case-blind; nonsense gives null', dayFromQuery('?day=mon') === 'mon' && dayFromQuery('?day=Thursday') === 'thu' && dayFromQuery('?day=fri') === 'fri' && dayFromQuery('?day=xyz') === null && dayFromQuery('') === null)
 check('the two halls are named on the map like the timetable: Grand Hall and Hall 313', ZONE_NAMES.hall1 === 'Grand Hall' && ZONE_NAMES.hall2 === 'Hall 313' && roomById('hall1').name === 'Grand Hall' && roomById('hall2').name === 'Hall 313')
 
 // ---- attendance rules ------------------------------------------------------------------------------

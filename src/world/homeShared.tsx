@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CircleGeometry, PlaneGeometry, type BufferGeometry } from 'three'
+import { CircleGeometry, PlaneGeometry, type BufferGeometry, type PointLight } from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import type { buildHome } from '@/home/buildHome'
@@ -63,18 +63,49 @@ export function HomeMirrors() {
   useEffect(() => () => mirrors.forEach((r) => { r.geometry.dispose(); r.dispose() }), [mirrors])
   useFrame(() => {
     const { x, z } = usePlayerStore.getState()
-    for (const r of mirrors) r.visible = Math.hypot(r.position.x - x, r.position.z - z) < 1.7
+    for (const r of mirrors) r.visible = Math.hypot(r.position.x - x, r.position.z - z) < 2.6
   })
   return <>{mirrors.map((r) => <primitive key={r.uuid} object={r} />)}</>
 }
 
 /** The chandelier, the bedside lamp and the dining pendant. */
-export function HomeLights() {
+const HOME_LAMPS = [
+  { at: [1.7, 2.1, -3.2], power: 9, reach: 9, color: '#ffd9a0' },
+  { at: [5.6, 2.3, -4.6], power: 7, reach: 8, color: '#ffd2c0' },
+  { at: [3.9, 2.5, -8.0], power: 6, reach: 8, color: '#ffe6c4' },
+] as const
+
+/**
+ * The three warm lights of the home. Outdoors they are of no use there, so at night the same three become the street lamps nearest
+ * to her (`outside`): a phone never pays for more than these.
+ */
+export function HomeLights({ outside }: { outside?: { lamps: readonly { x: number; z: number }[]; night: () => number; inHome: (x: number, z: number) => boolean } }) {
+  const lights = useRef<(PointLight | null)[]>([])
+  const clock = useRef(1)
+  useFrame((_, delta) => {
+    if (!outside) return
+    clock.current += delta
+    if (clock.current < 0.25) return
+    clock.current = 0
+    const { x, z } = usePlayerStore.getState()
+    const home = outside.inHome(x, z)
+    const night = outside.night()
+    const near = home || night < 0.05 ? [] : [...outside.lamps].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, 3)
+    HOME_LAMPS.forEach((h, i) => {
+      const l = lights.current[i]
+      if (!l) return
+      const street = near[i]
+      if (street) l.position.set(street.x, 6.1, street.z)
+      else l.position.set(h.at[0], h.at[1], h.at[2])
+      l.intensity = street ? 95 * night : home || Math.hypot(x, z) < 30 ? h.power * (1 + 0.8 * night) : 0
+      l.distance = street ? 30 : h.reach
+    })
+  })
   return (
     <>
-      <pointLight position={[1.7, 2.1, -3.2]} intensity={9} distance={9} decay={2} color="#ffd9a0" />
-      <pointLight position={[5.6, 2.3, -4.6]} intensity={7} distance={8} decay={2} color="#ffd2c0" />
-      <pointLight position={[3.9, 2.5, -8.0]} intensity={6} distance={8} decay={2} color="#ffe6c4" />
+      {HOME_LAMPS.map((h, i) => (
+        <pointLight key={i} ref={(l) => void (lights.current[i] = l)} position={[...h.at]} intensity={h.power} distance={h.reach} decay={2} color={h.color} />
+      ))}
     </>
   )
 }

@@ -372,7 +372,31 @@ function notes(y: number, z: number, lean: number): Script {
   }
 }
 
+/** Sitting down somewhere and getting up again, with the hands in the lap or busy with something. */
+const RAMP: Track = [[0, 0], [0.14, 1], [0.9, 1], [1, 0]]
+const lap = (x: number, z: number, turn?: Track): Script => ({
+  sit: RAMP,
+  seat: { x, z },
+  turn,
+  R: [{ p: 0.1, at: null }, { p: 0.2, at: l(-0.1, 0.62, 0.3), f: [0.35, -0.2, 0.9], palm: DOWN, curl: 0.2 }, { p: 0.86, at: l(-0.1, 0.62, 0.3), f: [0.35, -0.2, 0.9], palm: DOWN, curl: 0.2 }, { p: 0.94, at: null }],
+  L: [{ p: 0.1, at: null }, { p: 0.2, at: l(0.1, 0.62, 0.3), f: [-0.35, -0.2, 0.9], palm: DOWN, curl: 0.2 }, { p: 0.86, at: l(0.1, 0.62, 0.3), f: [-0.35, -0.2, 0.9], palm: DOWN, curl: 0.2 }, { p: 0.94, at: null }],
+})
+/** Her notebook at the dining table, in the evening. */
+const study: Script = (() => {
+  const n = notes(0.775, 0.42, 0.14)
+  const between = (keys: HandKey[] | undefined): HandKey[] => [{ p: 0.1, at: null }, { ...(keys as HandKey[])[0], p: 0.2 }, { ...(keys as HandKey[])[0], p: 0.88 }, { p: 0.94, at: null }]
+  return {
+    ...n, sit: RAMP, seat: { x: 3.1, z: -7.72 }, R: between(n.R), L: between(n.L),
+    shake: (p, t) => (p > 0.2 && p < 0.88 && n.shake ? n.shake(p, t) : {}),
+    props: { pen: [{ p: 0, where: 'gone' }, { p: 0.16, where: 'R' }, { p: 0.9, where: 'gone' }], page: [{ p: 0, where: 'gone' }, { p: 0.14, where: l(0, 0.775, 0.42) }, { p: 0.91, where: 'gone' }] },
+  }
+})()
+
 const SCRIPTS: Partial<Record<Spot['id'], Script>> = {
+  study,
+  dinner: eat,
+  sofa: lap(0.72, -2.4, [[0.2, 0], [0.4, -0.12], [0.7, 0.05], [0.9, 0]]),
+  bed: { ...lap(5.2, -4.45), sit: [[0, 0], [0.5, 1], [1, 1]] },
   brush, mirror, dress, eat, pack, door, wash, mask, gloves,
   'seat-hall1': notes(0.785, 0.42, 0.12),
   'seat-hall2': notes(0.785, 0.42, 0.12),

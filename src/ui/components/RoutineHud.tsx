@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ROUTINE_STEPS, formatClock } from '@/home/routine'
+import { formatClock, stepsFor } from '@/home/routine'
 import { dayById } from '@/academics/timetable'
 import { useAcademicStore } from '@/state/useAcademicStore'
+import { daylight } from '@/environment/daytime'
+import { classesOver, todayTasks, useLifeStore } from '@/state/useLifeStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { usePromptStore } from '@/state/usePromptStore'
 import { useRouteStore } from '@/state/useRouteStore'
@@ -25,6 +27,11 @@ export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
   const toast = useRoutineStore((s) => s.toast)
   const arrived = useRouteStore((s) => s.arrivedAt !== null)
   const day = useAcademicStore((s) => s.day)
+  const entered = useRouteStore((s) => s.enteredAt !== null)
+  const life = useLifeStore()
+  // once she is inside the university (or the classes are over) the morning list makes room for the day's list
+  const tasks = life.on && (entered || (routine.doorOpen && classesOver())) ? todayTasks(life) : null
+  const night = daylight(routine.minutes).lamps > 0.5
   const busy = usePromptStore((s) => s.busy)
   const [shownToast, setShownToast] = useState<string | null>(null)
 
@@ -42,7 +49,7 @@ export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
     <>
       <div className="hud-top-safe pointer-events-none absolute inset-x-0 top-0 flex justify-center gap-2">
         <div data-testid="clock" className="rounded-full bg-black/45 px-4 py-1 font-mono text-sm text-white backdrop-blur">
-          ☀ <span data-testid="weekday">{dayById(day).short}</span> {formatClock(routine.minutes)}
+          {night ? '☾' : '☀'} <span data-testid="weekday">{dayById(day).short}</span> {formatClock(routine.minutes)}
         </div>
         {showPlace && <PlaceChip />}
       </div>
@@ -52,7 +59,12 @@ export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
         className="pointer-events-none absolute left-0 rounded-xl bg-black/45 px-3 py-2 text-xs leading-5 text-white backdrop-blur"
         style={{ top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 2.75rem)', marginLeft: 'max(env(safe-area-inset-left), 0.75rem)' }}
       >
-        {ROUTINE_STEPS.map((s) => {
+        {tasks?.map((t) => (
+          <li key={t.id} data-testid={`task-${t.id}`} data-done={t.done} className={t.done ? 'text-emerald-300 line-through' : ''}>
+            {t.done ? '✓' : '○'} {t.text}
+          </li>
+        ))}
+        {!tasks && stepsFor(routine).map((s) => {
           const done = routine.done.includes(s.id)
           return (
             <li key={s.id} data-testid={`routine-step-${s.id}`} data-done={done} className={done ? 'text-emerald-300 line-through' : ''}>
@@ -60,12 +72,14 @@ export function RoutineHud({ showPlace = false }: { showPlace?: boolean }) {
             </li>
           )
         })}
+        {!tasks && (<>
         <li data-testid="routine-step-door" data-done={routine.doorOpen} className={routine.doorOpen ? 'text-emerald-300 line-through' : 'text-amber-200'}>
-          {routine.doorOpen ? '✓' : '○'} Leave for university
+          {routine.doorOpen ? '✓' : '○'} {routine.free ? 'Go out' : 'Leave for university'}
         </li>
-        <li data-testid="routine-step-arrive" data-done={arrived} className={arrived ? 'text-emerald-300 line-through' : routine.doorOpen ? 'text-amber-200' : ''}>
+        {!routine.free && <li data-testid="routine-step-arrive" data-done={arrived} className={arrived ? 'text-emerald-300 line-through' : routine.doorOpen ? 'text-amber-200' : ''}>
           {arrived ? '✓' : '○'} Reach the university
-        </li>
+        </li>}
+        </>)}
       </ul>
 
       {shownToast && (

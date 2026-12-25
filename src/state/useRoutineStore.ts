@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ROUTINE_STEPS, completeStep, initialRoutine, isHomeSpotId, openDoor, routineComplete, stepById, type RoutineState } from '@/home/routine'
+import { ROUTINE_STEPS, completeStep, initialRoutine, isHomeSpotId, openDoor, routineComplete, stepById, stepsFor, type RoutineState } from '@/home/routine'
 import type { Spot } from '@/home/homeLayout'
 
 interface Toast {
@@ -11,8 +11,8 @@ interface Toast {
 interface RoutineStore {
   routine: RoutineState
   toast: Toast | null
-  /** Starts the morning again (a new game). */
-  reset: () => void
+  /** Starts the morning again (a new game, or a new day; `free`: a day without classes). */
+  reset: (free?: boolean) => void
   /** Called when an action at `spot` has finished. */
   finish: (spot: Spot['id']) => void
   /** Testing aid (?routine=done): the whole morning already done and the front door open. */
@@ -31,7 +31,7 @@ const toast = (text: string): Toast => ({ id: ++toastId, text })
 export const useRoutineStore = create<RoutineStore>()((set, get) => ({
   routine: initialRoutine(),
   toast: null,
-  reset: () => set({ routine: initialRoutine(), toast: null }),
+  reset: (free = false) => set({ routine: { ...initialRoutine(), free }, toast: null }),
   advance: (minutes) => {
     const { routine } = get()
     if (!routine.doorOpen || !(minutes > 0)) return
@@ -57,7 +57,7 @@ export const useRoutineStore = create<RoutineStore>()((set, get) => ({
     const next = completeStep(routine, spot)
     if (next === routine) return
     const step = stepById(spot)
-    const left = ROUTINE_STEPS.length - next.done.length
+    const left = stepsFor(next).length - next.done.length
     set({
       routine: next,
       toast: toast(routineComplete(next) ? `${step.label} — done. Head for the front door.` : `${step.label} — done. ${left} to go.`),

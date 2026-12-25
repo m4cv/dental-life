@@ -3,7 +3,8 @@ import { TouchControls } from '@/controls/TouchControls'
 import { useAppStore } from '@/state/useAppStore'
 import { useCaseStore } from '@/state/useCaseStore'
 import { CasePanel } from '@/ui/components/CasePanel'
-import { ClassHud, TimetableButton } from '@/ui/components/ClassHud'
+import { LifePanels, NeedsHud, PhoneButton } from '@/ui/components/LifePanels'
+import { ClassHud, HomeHud, TimetableButton } from '@/ui/components/ClassHud'
 import { CharacterPreviewPanel } from '@/ui/components/CharacterPreviewPanel'
 import { Diagnostics } from '@/ui/components/Diagnostics'
 import { DriveHud } from '@/ui/components/DriveHud'
@@ -57,8 +58,12 @@ export default function GameScreen() {
                 ☰ Menu
               </button>
               {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <TimetableButton />}
+              {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <PhoneButton />}
             </div>
-            <Diagnostics />
+            <div className="flex flex-col items-end gap-1.5">
+              <Diagnostics />
+              <NeedsHud />
+            </div>
           </div>
 
           {!PREVIEW_MODE && !COURTYARD_MODE && <RoutineHud showPlace={!HOME_ONLY_MODE} />}
@@ -66,11 +71,13 @@ export default function GameScreen() {
           {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <RouteHud />}
 
           {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <ClassHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <HomeHud />}
 
           {!PREVIEW_MODE && <DriveHud />}
         </>
       )}
       {treating && <CasePanel />}
+      <LifePanels />
 
       {!PREVIEW_MODE && <RotatePrompt />}
 

@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
-import type { PointLight } from 'three'
+import type { HemisphereLight, PointLight } from 'three'
+import { daylight } from '@/environment/daytime'
+import { buildPlaces } from '@/life/buildPlaces'
+import { tired } from '@/life/life'
+import { Shopkeepers } from '@/npcs/Shopkeepers'
+import { useLifeStore } from '@/state/useLifeStore'
+import { LAMPS } from '@/street/streetLayout'
+import { NORTH_LAMPS, SHAAB_LAMPS, UNI_LAMPS } from '@/streets/routeLayout'
 import { buildGrid, queryGrid } from '@/controls/spatial'
 import { SkyLight } from '@/environment/SkyLight'
 import { CampusPeople } from '@/npcs/CampusPeople'
@@ -48,6 +55,9 @@ const GRIDS = {
   carOpen: buildGrid([...WORLD, ...ROUTE_CAR_COLLIDERS], BOUNDS, 12, 3.2),
 }
 
+const clock = () => useRoutineStore.getState().routine.minutes
+const STREET_LIGHT = { lamps: [...LAMPS, ...NORTH_LAMPS, ...SHAAB_LAMPS, ...UNI_LAMPS], night: () => daylight(clock()).lamps, inHome: insideHome }
+
 /** Indoors the sun is mostly overhead (soft shadows under the furniture); outdoors it is a low morning sun from the east. */
 const SUN_INDOORS = { offset: [2, 14, 3], intensity: 0.9 } as const
 /** Inside the university there are floors above her: no sun at all, the ceiling panels light the rooms. */
@@ -76,7 +86,9 @@ export function NeighbourhoodScene() {
   const street = useMemo(() => buildStreet(), [])
   const route = useMemo(() => buildRoute(), [])
   const campus = useMemo(() => buildCampus(), [])
+  const places = useMemo(() => buildPlaces(), [])
   const campusLight = useRef<PointLight>(null)
+  const fill = useRef<HemisphereLight>(null)
   /** Under a roof: the sky lights less, and only through the windows. */
   const roof = useRef(true)
   const clinicWater = useMemo(() => {
@@ -85,6 +97,7 @@ export function NeighbourhoodScene() {
     return w
   }, [])
   useFrame(() => {
+    if (fill.current) fill.current.intensity = 0.35 - 0.22 * (roof.current ? 0 : daylight(clock()).lamps)
     clinicWater.visible = live.id === 'wash' && sample(scriptOf('wash')?.water, live.p) > 0.5
   })
   const spawn = useMemo(() => spawnFromQuery(window.location.search, BOUNDS, HOME_SPAWN), [])
@@ -103,6 +116,8 @@ export function NeighbourhoodScene() {
     // a new game: nothing done yet to get ready for the clinic (?prep=done skips it: a test aid)
     useClinicStore.getState().reset()
     useCaseStore.getState().reset()
+    useLifeStore.getState().start()
+    if (useAcademicStore.getState().day === 'fri') store.reset(true)
     if (new URLSearchParams(window.location.search).get('prep') === 'done') useClinicStore.getState().skip()
     if (new URLSearchParams(window.location.search).get('routine') === 'done') store.skipToDoor()
     return () => {
@@ -110,9 +125,11 @@ export function NeighbourhoodScene() {
       street.dispose()
       route.dispose()
       campus.dispose()
+      places.dispose()
+      useLifeStore.setState({ on: false, panel: null })
       car.dispose()
     }
-  }, [home, street, route, campus, car])
+  }, [home, street, route, campus, car, places])
 
   const rig = useMemo<RigConfig>(
     () => ({
@@ -149,7 +166,13 @@ export function NeighbourhoodScene() {
       ceilingY: (x, z) => (insideHome(x, z) ? CEILING_Y : insideBuilding(x, z) ? CEIL_Y : Infinity),
       camDist: 3.6,
       sun: { ...SUN_INDOORS, half: 12, far: 80 },
-      sunAt: (x, z) => (insideBuilding(x, z) ? SUN_NONE : insideHome(x, z) ? SUN_INDOORS : SUN_OUTDOORS),
+      sunAt: (x, z) => {
+        if (insideBuilding(x, z)) return SUN_NONE
+        const d = daylight(clock())
+        if (insideHome(x, z)) return { ...SUN_INDOORS, intensity: SUN_INDOORS.intensity * (1 - 0.85 * d.lamps), color: d.color }
+        return { offset: d.sun, intensity: d.power, color: d.color }
+      },
+      weary: () => useLifeStore.getState().on && tired(useLifeStore.getState().needs),
       interaction: CAMPUS_INTERACTION,
       vehicle: {
         start: carStart,
@@ -165,14 +188,16 @@ export function NeighbourhoodScene() {
 
   return (
     <>
-      <SkyLight sun={SUN_OUTDOORS.offset} inside={() => roof.current} />
-      <hemisphereLight args={['#f3efe6', '#b9a98c', 0.35]} />
-      <HomeLights />
+      <SkyLight sun={SUN_OUTDOORS.offset} inside={() => roof.current} minutes={clock} />
+      <hemisphereLight ref={fill} args={['#f3efe6', '#b9a98c', 0.35]} />
+      <HomeLights outside={STREET_LIGHT} />
       <HomeMirrors />
       <primitive object={home.group} />
       <primitive object={street.group} />
       <primitive object={route.group} />
       <primitive object={campus.group} />
+      <primitive object={places.group} />
+      <Shopkeepers />
       <CampusPeople />
       <Patients />
       <MouthView />
