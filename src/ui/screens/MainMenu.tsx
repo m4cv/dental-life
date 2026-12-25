@@ -9,6 +9,7 @@ import { useAppStore } from '@/state/useAppStore'
 import { play, setVolume, unlock } from '@/audio/sound'
 import { useSettings } from '@/state/useSettings'
 import { SettingsPanel } from '@/ui/components/SettingsPanel'
+import { OfflineLine } from '@/ui/components/OfflineNote'
 import { ToothIcon } from '@/ui/components/ToothIcon'
 
 /** Browsers allow sound only after a tap: the first button does it. */
@@ -91,8 +92,9 @@ export function MainMenu({ onGift }: { onGift: () => void }) {
         </div>
       )}
 
-      <footer className="text-xs text-slate-600 landscape:absolute landscape:bottom-2">
-        v{GAME.version}
+      <footer className="flex flex-wrap items-center justify-center gap-x-3 text-xs text-slate-700 landscape:absolute landscape:bottom-2">
+        <span>v{GAME.version}</span>
+        <OfflineLine />
       </footer>
     </main>
   )

@@ -3,7 +3,9 @@
 A mobile-first 3D life simulation of a fourth-year dental student living in Yemen.
 Runs in the phone's browser from a web link — no install, no second device.
 
-**Current status: complete (v1.3.1). All fourteen stages are built.**
+**Current status: complete (v1.4.0). All fourteen stages are built.**
+
+**v1.4.0.** **Plays without the internet.** The first complete visit keeps the whole game on the phone (about 7 MB); from then on the link opens at once, also where the site cannot be reached. The gift and the menu say how far it is and when it is done; a newer version is fetched quietly and offered with a line to tap.
 
 **v1.3.1.** Made for a weak connection: the models are 40 % smaller on the way, start to load while the gift is being read, go on where a broken download stopped, and stay on the phone for the next visit. If something still fails, the screen says so and has a *Try again* button.
 

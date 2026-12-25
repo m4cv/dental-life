@@ -1,5 +1,7 @@
 import { lazy, Suspense, use, useEffect, useState } from 'react'
 import { getModel, startDownloads } from '@/engine/download'
+import { keepOffline, openAnew } from '@/engine/offline'
+import { OfflineToast } from '@/ui/components/OfflineNote'
 import { detectWebGL2 } from '@/engine/webgl'
 import { useAppStore } from '@/state/useAppStore'
 import { ErrorBoundary } from '@/ui/components/ErrorBoundary'
@@ -44,6 +46,7 @@ export default function App() {
   // while the letter is read, the game is already on its way
   useEffect(() => {
     startDownloads()
+    void keepOffline()
     const t = window.setTimeout(() => void loadGame().catch(() => undefined), 2500)
     return () => window.clearTimeout(t)
   }, [])
@@ -61,7 +64,7 @@ export default function App() {
           <h1 className="text-2xl font-bold">Something went wrong</h1>
           <p className="max-w-xs text-sm text-slate-700">Check your internet connection, then try again. Your saved day is not lost.</p>
           <p className="max-w-xs text-xs text-slate-600">{error.message}</p>
-          <button type="button" className="btn-primary w-full max-w-xs" onClick={() => window.location.reload()}>
+          <button type="button" className="btn-primary w-full max-w-xs" onClick={() => void openAnew()}>
             Try again
           </button>
           <button type="button" className="text-sm font-semibold underline" onClick={returnToMenu}>
@@ -73,6 +76,7 @@ export default function App() {
       <Suspense fallback={<LoadingScreen />}>
         <Game />
       </Suspense>
+      <OfflineToast />
     </ErrorBoundary>
   )
 }

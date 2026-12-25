@@ -107,7 +107,8 @@ async function download(key: ModelKey): Promise<ArrayBuffer> {
   tell(0)
   const store = import.meta.env.DEV ? null : await kept()
   try {
-    const had = await store?.match(url)
+    // here or in the full copy of the game (offline.ts)
+    const had = store && (await caches.match(new URL(url, window.location.href).href))
     if (had) {
       const model = await unpack(new Uint8Array(await had.arrayBuffer()))
       tell(1)

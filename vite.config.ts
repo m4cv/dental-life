@@ -2,13 +2,14 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { offlineCopy } from './tools/offlineCopy'
 import { packedModels } from './tools/packedModels'
 
 // https://vite.dev/config/
 export default defineConfig({
   // Relative base: the built game works from any URL or sub-folder on a static host.
   base: './',
-  plugins: [react(), tailwindcss(), packedModels()],
+  plugins: [react(), tailwindcss(), packedModels(), offlineCopy()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

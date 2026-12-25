@@ -227,6 +227,12 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * `tools/packedModels.ts` (Vite plugin) gzips the three models into hashed `.bin` files (`virtual:models`); the plain `.glb` files stay as a second way. `engine/download.ts` fetches them: resumes with `Range`, starts again after 12 s of silence, never gives up unless the server refuses, keeps them in the Cache API. `engine/modelLoader.ts` hands the bytes to `useLoader`. The game opens when her own model is there; other people appear when theirs arrive.
 * `node scripts/play-net.mjs out` serves `dist/` through a server that breaks off, stands still or has lost files.
 
+## Without the internet (v1.4.0)
+
+* `tools/offlineCopy.ts` writes `offline.json` after the build (version, every needed file with size and SHA-256). `engine/offline.ts` downloads them into the cache `dental-life-app-<version>`, checks each, and only when all are there writes the mark `current` in `dental-life-state`. `public/sw.js` opens the marked copy first and never waits for the internet; `?fresh` goes round it. A new version is downloaded beside the old one and used from the next opening.
+* Off in the dev server and in the browser tests unless `?offline`. In-app browsers without service workers (WhatsApp on iPhone) play as before, with the internet. *Try again* on the error screen throws the copy away if the site can be reached.
+* `KEY=… node scripts/play-offline.mjs out` blocks the site after one visit and plays on.
+
 ## Checks on every push (since Stage 8)
 
 * Every push to a branch, and every push to `main`, runs the quick checks: the Node tests (`npm test`) and `npm run build` (strict type-check and production build). A push to `main` then publishes the site. This takes a few minutes.

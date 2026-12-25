@@ -101,6 +101,7 @@ jobs:
           node scripts/play-week.mjs smoke-output
           node scripts/play-day.mjs smoke-output
           node scripts/play-net.mjs smoke-output
+          node scripts/play-offline.mjs smoke-output
           node scripts/play-save.mjs smoke-output
       - uses: actions/upload-artifact@v4
         if: always()

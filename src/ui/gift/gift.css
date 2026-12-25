@@ -39,6 +39,22 @@
   animation: gift-breathe 1.8s ease-in-out infinite;
 }
 
+/* how far the copy on the phone is, small in the corner */
+.gift-saved {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), 0.35rem);
+  inset-inline-start: max(env(safe-area-inset-right), 0.75rem);
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #8d2f55;
+  z-index: 5;
+  pointer-events: none;
+}
+button.gift-saved {
+  pointer-events: auto;
+}
+
 /* ---------- the box ---------- */
 .gift-box {
   position: relative;

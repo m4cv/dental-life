@@ -4,6 +4,7 @@ import '@fontsource/tajawal/arabic-500.css'
 import '@fontsource/tajawal/arabic-700.css'
 import { play, setVolume, unlock } from '@/audio/sound'
 import { useSettings } from '@/state/useSettings'
+import { OfflineLine } from '@/ui/components/OfflineNote'
 import { useSealedPicture } from './sealed'
 import student from './student.webp'
 import './gift.css'
@@ -93,6 +94,7 @@ export function GiftScreen({ onDone }: { onDone: () => void }) {
           <p className="gift-hint">المس الهدية لتفتحها</p>
         )}
       </section>
+      <OfflineLine lang="ar" className="gift-saved" />
     </main>
   )
 }
