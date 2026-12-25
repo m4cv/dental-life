@@ -27,7 +27,8 @@ small, typed interfaces. Folders marked *(empty)* hold only a `.gitkeep` until t
 | `missions/` | Lectures, exams, assignments, daily missions | Stages 9 & 12 *(empty)* |
 | `clinic/` | Patients, cases, instruments, the 3D mouth (the clinic *room* and its rules are in `university/` and `academics/clinic.ts`) | Stage 11 |
 | `environment/` | Shared sky, lighting, weather, time of day | as needed *(empty)* |
-| `save/` | Save / load, persistence | Stage 13 *(empty)* |
+| `save/` | The saved game: shape and checks (pure), reading and writing | Stage 13 |
+| `map/` | The places of the map and the way to them (pure) | Stage 13 |
 | `assets/` | Typed manifest of asset paths | as needed *(empty)* |
 
 ## Rendering flow
@@ -192,6 +193,12 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **Light.** `environment/daytime.ts` (pure) gives sun, sky, fog and lamp strength for a minute; `SkyLight` draws each of the three skies once; `glow.ts` collects the materials that shine at night. The three home lights become the three nearest street lamps outdoors at night, so no light is added.
 * **Way home.** `streets/homeRoute.ts` and `guideOut` in `academics/guide.ts`.
 * **Tests.** `scripts/test-life.mjs`; `scripts/play-week.mjs out` plays an evening, a night, Friday, Saturday, a lecture with its quiz, a talk and a lunch in the browser.
+
+## Saving and the map (Stage 13, v0.13.0)
+
+* **Save** (`save/save.ts`, pure): one versioned JSON text; `parseSave` checks every field and answers null for anything it does not trust, so an old or damaged save can never break the game. Change the shape → raise `SAVE_VERSION`. `save/storage.ts` collects from and restores to the stores; `saveNow` refuses while something is half done. The scene reads where she and the car stand from `useAppStore.load`.
+* **Map** (`map/places.ts` pure, `ui/MapView.tsx`): a canvas drawn from the layout data. `wayTo` guides along the street line between any two places; `GoalHud` shows it and takes the place of the other cards.
+* **Tests.** `scripts/test-save.mjs`; `scripts/play-save.mjs out` plays, leaves, closes the page and goes on.
 
 ## Checks on every push (since Stage 8)
 

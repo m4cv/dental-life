@@ -6,6 +6,7 @@ import { TALKERS, inbox, lineFor, type TalkId } from '@/life/people'
 import { answered, choose, finished, next, rightOf } from '@/life/quiz'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { grades, todayTasks, useLifeStore } from '@/state/useLifeStore'
+import { MapView } from './MapView'
 import { useRoutineStore } from '@/state/useRoutineStore'
 
 const life = () => useLifeStore.getState()
@@ -160,7 +161,7 @@ function Night({ from, to, tasks }: { from: string; to: string; tasks: DayTask[]
   )
 }
 
-const TABS = ['Today', 'Messages', 'Grades'] as const
+const TABS = ['Today', 'Map', 'Messages', 'Grades'] as const
 
 function Phone() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Today')
@@ -180,6 +181,7 @@ function Phone() {
           {todayTasks(s).map((t) => <li key={t.id} className={'rounded-xl bg-white px-3 py-2 text-sm ' + (t.done ? 'text-emerald-800' : '')}>{t.done ? '✓' : '○'} {t.text}</li>)}
         </ul>
       )}
+      {tab === 'Map' && <MapView />}
       {tab === 'Messages' && (
         <ul className="grid gap-1.5">
           {mail.length === 0 && <li className="rounded-xl bg-white px-3 py-2 text-sm text-slate-600">No messages yet today.</li>}

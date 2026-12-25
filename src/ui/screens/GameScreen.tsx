@@ -1,10 +1,12 @@
 import { GameCanvas } from '@/engine/GameCanvas'
 import { TouchControls } from '@/controls/TouchControls'
 import { useAppStore } from '@/state/useAppStore'
+import { saveNow } from '@/save/storage'
+import { useMapStore } from '@/state/useMapStore'
 import { useCaseStore } from '@/state/useCaseStore'
 import { CasePanel } from '@/ui/components/CasePanel'
 import { LifePanels, NeedsHud, PhoneButton } from '@/ui/components/LifePanels'
-import { ClassHud, HomeHud, TimetableButton } from '@/ui/components/ClassHud'
+import { ClassHud, GoalHud, HomeHud, TimetableButton } from '@/ui/components/ClassHud'
 import { CharacterPreviewPanel } from '@/ui/components/CharacterPreviewPanel'
 import { Diagnostics } from '@/ui/components/Diagnostics'
 import { DriveHud } from '@/ui/components/DriveHud'
@@ -36,6 +38,7 @@ const HOME_ONLY_MODE = SCENE === 'home'
 /** Loaded lazily (see App.tsx) so the heavy 3D code is only fetched when a game starts. */
 export default function GameScreen() {
   const returnToMenu = useAppStore((state) => state.returnToMenu)
+  const goal = useMapStore((s) => s.goal)
   // while she treats a patient the case takes the whole screen
   const treating = useCaseStore((s) => s.now !== null)
 
@@ -53,7 +56,10 @@ export default function GameScreen() {
                 type="button"
                 className="btn-hud pointer-events-auto shrink-0 whitespace-nowrap"
                 aria-label="Back to main menu"
-                onClick={returnToMenu}
+                onClick={() => {
+              saveNow()
+              returnToMenu()
+            }}
               >
                 ☰ Menu
               </button>
@@ -68,10 +74,11 @@ export default function GameScreen() {
 
           {!PREVIEW_MODE && !COURTYARD_MODE && <RoutineHud showPlace={!HOME_ONLY_MODE} />}
 
-          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <RouteHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && !goal && <RouteHud />}
 
-          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <ClassHud />}
-          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <HomeHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && !goal && <ClassHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && !goal && <HomeHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && goal && <GoalHud />}
 
           {!PREVIEW_MODE && <DriveHud />}
         </>

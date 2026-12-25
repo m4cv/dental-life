@@ -21,6 +21,9 @@ import { CAMERA_ONLY_COLLIDERS, CEILING_Y, FRONT_DOOR_COLLIDER, HOME_SPAWN } fro
 import { formatClock } from '@/home/routine'
 import { spawnFromQuery } from '@/home/spawn'
 import { dayFromQuery } from '@/academics/timetable'
+import { restore, saveNow } from '@/save/storage'
+import { useAppStore } from '@/state/useAppStore'
+import { useMapStore } from '@/state/useMapStore'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { useClinicStore } from '@/state/useClinicStore'
 import { useRouteStore } from '@/state/useRouteStore'
@@ -100,9 +103,11 @@ export function NeighbourhoodScene() {
     if (fill.current) fill.current.intensity = 0.35 - 0.22 * (roof.current ? 0 : daylight(clock()).lamps)
     clinicWater.visible = live.id === 'wash' && sample(scriptOf('wash')?.water, live.p) > 0.5
   })
-  const spawn = useMemo(() => spawnFromQuery(window.location.search, BOUNDS, HOME_SPAWN), [])
+  // Stage 13: a saved game goes on where she was
+  const saved = useMemo(() => useAppStore.getState().load, [])
+  const spawn = useMemo(() => saved?.player ?? spawnFromQuery(window.location.search, BOUNDS, HOME_SPAWN), [saved])
   const car = useMemo(() => buildCar(), [])
-  const carStart = useMemo(() => carFromQuery(window.location.search, BOUNDS), [])
+  const carStart = useMemo(() => saved?.car ?? carFromQuery(window.location.search, BOUNDS), [saved])
 
   useEffect(() => {
     const store = useRoutineStore.getState()
@@ -120,7 +125,15 @@ export function NeighbourhoodScene() {
     if (useAcademicStore.getState().day === 'fri') store.reset(true)
     if (new URLSearchParams(window.location.search).get('prep') === 'done') useClinicStore.getState().skip()
     if (new URLSearchParams(window.location.search).get('routine') === 'done') store.skipToDoor()
+    useMapStore.getState().set(null)
+    if (saved) restore(saved)
+    // the game writes itself down every few seconds, and when the phone turns to something else
+    const timer = window.setInterval(saveNow, 8000)
+    const hidden = () => document.visibilityState === 'hidden' && saveNow()
+    document.addEventListener('visibilitychange', hidden)
     return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', hidden)
       home.dispose()
       street.dispose()
       route.dispose()
@@ -129,7 +142,7 @@ export function NeighbourhoodScene() {
       useLifeStore.setState({ on: false, panel: null })
       car.dispose()
     }
-  }, [home, street, route, campus, car, places])
+  }, [home, street, route, campus, car, places, saved])
 
   const rig = useMemo<RigConfig>(
     () => ({
@@ -176,12 +189,12 @@ export function NeighbourhoodScene() {
       interaction: CAMPUS_INTERACTION,
       vehicle: {
         start: carStart,
-        startsDriving: startsDriving(window.location.search),
+        startsDriving: saved ? saved.driving : startsDriving(window.location.search),
         colliders: (x, z) => queryGrid(useRoutineStore.getState().routine.doorOpen ? GRIDS.carOpen : GRIDS.carShut, x, z),
         model: car,
       },
     }),
-    [spawn, car, carStart],
+    [spawn, car, carStart, saved],
   )
 
   useHomeAnimation(home)

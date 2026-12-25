@@ -99,6 +99,7 @@ jobs:
           npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           node scripts/play-case.mjs smoke-output op-class2,surg-warfarin
           node scripts/play-week.mjs smoke-output
+          node scripts/play-save.mjs smoke-output
       - uses: actions/upload-artifact@v4
         if: always()
         with:

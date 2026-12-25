@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { lectureState, nextSession, sessionCounts, type LectureState } from '@/academics/attendance'
 import { PREP_STEPS, isClinicSession, nextPrepStep } from '@/academics/clinic'
 import { guideHome } from '@/streets/homeRoute'
@@ -23,6 +23,9 @@ import { formatClock } from '@/home/routine'
 import { useAcademicStore } from '@/state/useAcademicStore'
 import { useClinicStore } from '@/state/useClinicStore'
 import { usePlayerStore } from '@/state/usePlayerStore'
+import { wayTo } from '@/map/places'
+import { useMapStore } from '@/state/useMapStore'
+import { placeOf } from './MapView'
 import { useRouteStore } from '@/state/useRouteStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import { worldZoneAt } from '@/streets/routeLayout'
@@ -210,6 +213,36 @@ export function ClassHud() {
         </p>
         <p className="text-[11px] opacity-80">{guide.text}</p>
         {clinic && <PrepChips />}
+      </div>
+    </div>
+  )
+}
+
+/** The way to a place chosen on the map (Stage 13). It goes away when she arrives. */
+export function GoalHud() {
+  const goal = useMapStore((s) => s.goal)
+  const x = usePlayerStore((s) => s.x)
+  const z = usePlayerStore((s) => s.z)
+  const camDeg = usePlayerStore((s) => s.camDeg)
+  const place = goal ? placeOf(goal) : null
+  const out = guideOut(x, z)
+  const way = place ? wayTo(x, z, place) : null
+  // inside the building the way out comes first (unless the university is the goal: then she is there)
+  const guide = place && way ? (out && goal !== 'university' ? { aim: out.aim, remaining: out.remaining + way.remaining, text: out.text } : { ...way, text: 'Follow the arrow' }) : null
+  const arrow = useUnwrapped(guide ? Math.round(bearingDegrees(x, z, guide.aim, (camDeg * Math.PI) / 180)) : 0)
+  const arrived = !!place && (Math.hypot(place.x - x, place.z - z) < 7 || (goal === 'university' && CAMPUS_ZONES.has(worldZoneAt(x, z))))
+  useEffect(() => {
+    if (!arrived || !place) return
+    useMapStore.getState().set(null)
+    useRoutineStore.getState().say(`You have reached: ${place.name}`)
+  }, [arrived, place])
+  if (!place || !guide || arrived) return null
+  return (
+    <div data-testid="goal-hud" data-remaining={Math.round(guide.remaining)} className="pointer-events-none absolute inset-x-0 mx-auto flex w-fit max-w-[44%] items-center gap-3 rounded-2xl bg-blue-900/70 px-3 py-1.5 text-white backdrop-blur" style={{ top: 'calc(max(env(safe-area-inset-top), 0.75rem) + 4.75rem)' }}>
+      <Arrow deg={arrow} fill="#93c5fd" />
+      <div className="min-w-0 leading-tight">
+        <p className="text-sm font-bold">{place.icon} {place.name} · {Math.round(guide.remaining)} m</p>
+        <p className="text-[11px] opacity-90">{guide.text}</p>
       </div>
     </div>
   )
