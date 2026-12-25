@@ -18,7 +18,7 @@ const wakeSound = () => {
   play('good', 0.6)
 }
 
-export function MainMenu() {
+export function MainMenu({ onGift }: { onGift: () => void }) {
   const [panel, setPanel] = useState<'Settings' | 'How to play' | null>(null)
   const startNewGame = useAppStore((state) => state.startNewGame)
   const day = useAcademicStore((state) => state.day)
@@ -78,6 +78,7 @@ export function MainMenu() {
       </div>
 
       <div className="flex gap-2 pb-6 landscape:absolute landscape:right-4 landscape:top-4 landscape:pb-0">
+        <button type="button" data-testid="btn-gift" className="btn-hud" aria-label="Open the gift again" onClick={onGift}>🎁</button>
         <button type="button" data-testid="btn-help" className="btn-hud" onClick={() => setPanel('How to play')}>How to play</button>
         <button type="button" data-testid="btn-settings" className="btn-hud" onClick={() => setPanel('Settings')}>Settings</button>
       </div>

@@ -1,7 +1,7 @@
 {
   "name": "dental-life",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Dental Life — a mobile-first 3D life simulation of a fourth-year dental student in Yemen.",
   "type": "module",
   "engines": {
@@ -16,6 +16,8 @@
     "test": "node scripts/test-pose.mjs && node scripts/test-models.mjs && node scripts/test-controls.mjs && node scripts/test-home.mjs && node scripts/test-street.mjs && node scripts/test-car.mjs && node scripts/test-route.mjs && node scripts/test-campus.mjs && node scripts/test-actions.mjs && node scripts/test-academics.mjs && node scripts/test-clinic.mjs && node scripts/test-cases.mjs && node scripts/test-life.mjs && node scripts/test-save.mjs && node scripts/test-traffic.mjs"
   },
   "dependencies": {
+    "@fontsource/aref-ruqaa": "^5.3.1",
+    "@fontsource/tajawal": "^5.3.1",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.3.0",
     "react": "^19.1.0",
