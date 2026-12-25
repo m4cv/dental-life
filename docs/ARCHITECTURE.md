@@ -24,7 +24,7 @@ small, typed interfaces. Folders marked *(empty)* hold only a `.gitkeep` until t
 | `academics/` | The timetable and attendance: `timetable.ts` (pure: the real weekly timetable of Group B as data, days, subjects, places, `sessionsFor`, `attendableOn`), `attendance.ts` (pure: present / late / shut-door rules, what a seat offers, how a lecture or a clinic session runs the clock, `nextSession`, `sessionCounts`), `guide.ts` (pure: the way from anywhere in the compound to her seat, or to the clinic's sink and stool), `clinic.ts` (pure: the three getting-ready steps and what the stool at her dental unit offers) | Stages 9, 10 |
 | `npcs/` | Students, instructors, patients, shopkeepers | Stages 8–12 *(empty)* |
 | `missions/` | Lectures, exams, assignments, daily missions | Stages 9 & 12 *(empty)* |
-| `clinic/` | Patients, cases, instruments (the clinic *room* and its rules are in `university/` and `academics/clinic.ts`) | Stage 11 *(empty)* |
+| `clinic/` | Patients, cases, instruments, the 3D mouth (the clinic *room* and its rules are in `university/` and `academics/clinic.ts`) | Stage 11 |
 | `environment/` | Shared sky, lighting, weather, time of day | as needed *(empty)* |
 | `save/` | Save / load, persistence | Stage 13 *(empty)* |
 | `assets/` | Typed manifest of asset paths | as needed *(empty)* |
@@ -176,6 +176,13 @@ main.tsx → App ──(screen = menu)──▶ MainMenu
 * **Clothes.** `player.glb` has separate meshes `cloth`, `coat`, `strap`, `bag`, `mask`, `gloveL`, `gloveR`. Before the coat step the coat mesh is tinted green and stands for her house dress.
 * **Camera (`ACT_CAM`).** It comes round to the side with the most room and goes back afterwards; at the mirror it looks over her shoulder. The two mirrors are three.js `Reflector`s that draw only within 1.7 m.
 * **Tests.** `scripts/test-actions.mjs`: order of the steps, reach, and that nothing stays in her hands. `?act=<spot>,<0..1>` holds a moment for a picture.
+
+## Dental cases (Stage 11, v0.11.0)
+
+* **Data and rules** (`clinic/cases.ts`, `types.ts`, `tools.ts`, `engine.ts`, all pure): ten cases; a case is a list of steps with an instrument, a handling (`rub` over sites, or `hold` with a gauge window), an optional question, and `gives` (how the mouth looks afterwards). The first option is always the right one; `shuffled` mixes them for display. `progress` drives the session clock and never runs backwards; `report` marks out of 100.
+* **The mouth** (`clinic/mouth.ts`, `toolModels.ts`): an arch in centimetres built in code from real tooth widths; each tooth is a height field with cusps and grooves that `MouthLook` cuts, fills, crowns or lifts out; the gum is one sheet swept along the arch. The upper arch is the same turned over. `MouthView` draws it INSTEAD of the world (frame priority 1), so a phone never draws both, and runs the finger work.
+* **Around it.** `useCaseStore` holds the running case and the marks; `RigInteraction.progressOf` lets the case decide how far the session is; `ui/CasePanel.tsx` is the whole interface; `npcs/Patients.tsx` lays the patients in the chairs (`recline-*` in `people.glb`).
+* **Tests.** `scripts/test-cases.mjs` plays every case well and badly on Node; `scripts/play-case.mjs out id,id` plays them in a browser by touch and takes pictures.
 
 ## Checks on every push (since Stage 8)
 

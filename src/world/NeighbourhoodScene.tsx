@@ -3,6 +3,9 @@ import type { PointLight } from 'three'
 import { buildGrid, queryGrid } from '@/controls/spatial'
 import { SkyLight } from '@/environment/SkyLight'
 import { CampusPeople } from '@/npcs/CampusPeople'
+import { Patients } from '@/npcs/Patients'
+import { MouthView } from '@/clinic/MouthView'
+import { useCaseStore } from '@/state/useCaseStore'
 import { useFrame } from '@react-three/fiber'
 import { CLINIC_TAP, sample, scriptOf } from '@/actions/choreo'
 import { live } from '@/actions/live'
@@ -99,6 +102,7 @@ export function NeighbourhoodScene() {
     if (queryDay) academic.setDay(queryDay)
     // a new game: nothing done yet to get ready for the clinic (?prep=done skips it: a test aid)
     useClinicStore.getState().reset()
+    useCaseStore.getState().reset()
     if (new URLSearchParams(window.location.search).get('prep') === 'done') useClinicStore.getState().skip()
     if (new URLSearchParams(window.location.search).get('routine') === 'done') store.skipToDoor()
     return () => {
@@ -170,6 +174,8 @@ export function NeighbourhoodScene() {
       <primitive object={route.group} />
       <primitive object={campus.group} />
       <CampusPeople />
+      <Patients />
+      <MouthView />
       <primitive object={clinicWater} />
       <pointLight ref={campusLight} intensity={0} distance={15} decay={2} color="#fff1d6" />
       <primitive object={car.group} />

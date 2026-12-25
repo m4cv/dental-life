@@ -31,6 +31,8 @@ export interface RigInteraction {
   onStart?: (spot: Spot) => void
   /** Called as the gesture runs, with its progress in 2 % steps from 0 to 1 (Stage 9: the clock follows a lecture). */
   onProgress?: (spot: Spot, progress: number) => void
+  /** Something else decides how far the action is (Stage 11: a dental case); null = it runs by the clock. At 1 it is done. */
+  progressOf?: (spot: Spot) => number | null
   /** Called when the gesture finishes. */
   onDone: (spot: Spot) => void
 }
@@ -323,6 +325,12 @@ export function PlayerRig({ config }: { config: RigConfig }) {
         const s = stepAction(act, p, dt, c.yaw)
         if (held?.[1]) {
           s.progress = Number(held[1])
+          s.done = false
+        }
+        const led = act.phase === 'act' ? (interaction?.progressOf?.(act.spot) ?? null) : null
+        if (led !== null) {
+          act.t = led * act.seconds
+          s.progress = led
           s.done = false
         }
         sx = s.stick[0]

@@ -74,6 +74,7 @@ jobs:
         run: |
           npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           node scripts/smoke-clinic.mjs
+          node scripts/play-case.mjs smoke-output op-class2
       - uses: actions/upload-artifact@v4
         if: always()
         with:

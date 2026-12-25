@@ -14,6 +14,8 @@ for s, k in (('L', -1), ('R', 1)):
     for f in ('index', 'middle', 'ring', 'pinky'):
         WHEEL[f'{f}1{s}'] = (0, 0, k * 0.8); WHEEL[f'{f}2{s}'] = (0, 0, k * 1.0)
 TALK = {'upperArmL': (-0.35, -0.35, 0), 'foreArmL': (-1.25, -0.3, 0), 'handL': (0, -0.5, 0), 'neck': (0.03, 0.05, 0), 'head': (0.02, 0.08, 0.03), 'upperArmR': (0.05, 0, 0), 'thighL': (-0.05, 0, 0), 'thighR': (0.03, 0, 0)}
+# lying back in the dental chair, hands folded on the belly
+RECLINE = {'hips': (-1.27, 0, 0), 'thighL': (-0.26, 0, 0.03), 'thighR': (-0.26, 0, -0.03), 'shinL': (0.2, 0, 0), 'shinR': (0.2, 0, 0), 'upperArmL': (-0.12, -0.35, 0.05), 'upperArmR': (-0.12, 0.35, -0.05), 'foreArmL': (-1.0, -0.75, 0), 'foreArmR': (-1.0, 0.75, 0), 'handL': (0.1, -0.5, 0), 'handR': (0.1, 0.5, 0), 'neck': (0.06, 0, 0), 'head': (0.02, 0, 0)}
 IDLE = {'upperArmL': (0.06, 0, 0), 'upperArmR': (-0.12, 0, 0), 'foreArmR': (-0.35, 0, 0), 'head': (0.03, -0.12, 0), 'neck': (0.02, -0.06, 0)}
 
 
@@ -191,7 +193,7 @@ class PersonKit:
                 continue
             av.append(p); af += [[i + o for i in q] for q in f]; o += len(p)
         tree = bvh(np.concatenate(av), af)
-        lo = min(p[:, 1].min() for k, p, *_ in posed if k == 'sole')
+        lo = min(p[:, 1].min() for k, p, *_ in posed if k == 'sole') if 'hips' not in angles else min(np.quantile(p[:, 1], 0.02) for k, p, *_ in posed if k == 'coat')
         o = 0
         for kind, p, f, uv, nn in posed:
             a = np.ones(len(p)) if kind in ('iris', 'pupil', 'glint') else np.clip(0.28 + 0.80 * ao(p, nn, tree, 22), 0, 1)
@@ -238,6 +240,9 @@ if __name__ == '__main__':
         ('p5-sit', M1, LAP, dict(coat='#5b7a99', legs='#33363e', shoe='#2a2522', sole='#111111', hair='#17130f'), True),
         ('p6-sit', F3, LAP, dict(coat=W_, scarf='#7f7f89', legs=D_, shoe='#cbb8aa', sole='#ece7df'), True),
         ('p6-stand', F3, IDLE, dict(coat=W_, scarf='#7f7f89', legs=D_, shoe='#cbb8aa', sole='#ece7df'), False),
+        ('recline-man', M1, RECLINE, dict(coat='#6f8fa8', legs='#33363e', shoe='#2a2522', sole='#111111', hair='#17130f'), False),
+        ('recline-woman', F3, RECLINE, dict(coat='#8a6f8f', scarf='#d8c3a5', legs='#2c2b33', shoe='#4a3a36', sole='#1a1513'), False),
+        ('recline-abaya', F2, RECLINE, dict(coat='#25262c', scarf='#34343d', legs='#1f1f25', shoe='#222226', sole='#111111'), False),
         ('driver', F1, WHEEL, dict(coat=W_, scarf='#c99c97', legs=D_, shoe='#ddc9bb', sole='#f0ebe4'), True),
     ]
     for name, kit, ang, col, seated in P:

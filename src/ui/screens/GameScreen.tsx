@@ -1,6 +1,8 @@
 import { GameCanvas } from '@/engine/GameCanvas'
 import { TouchControls } from '@/controls/TouchControls'
 import { useAppStore } from '@/state/useAppStore'
+import { useCaseStore } from '@/state/useCaseStore'
+import { CasePanel } from '@/ui/components/CasePanel'
 import { ClassHud, TimetableButton } from '@/ui/components/ClassHud'
 import { CharacterPreviewPanel } from '@/ui/components/CharacterPreviewPanel'
 import { Diagnostics } from '@/ui/components/Diagnostics'
@@ -33,35 +35,42 @@ const HOME_ONLY_MODE = SCENE === 'home'
 /** Loaded lazily (see App.tsx) so the heavy 3D code is only fetched when a game starts. */
 export default function GameScreen() {
   const returnToMenu = useAppStore((state) => state.returnToMenu)
+  // while she treats a patient the case takes the whole screen
+  const treating = useCaseStore((s) => s.now !== null)
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-sky-200">
       <GameCanvas>{PREVIEW_MODE ? <CharacterShowcase /> : COURTYARD_MODE ? <PlayableScene /> : HOME_ONLY_MODE ? <HomeScene /> : <NeighbourhoodScene />}</GameCanvas>
 
-      {!PREVIEW_MODE && <TouchControls />}
+      {!treating && (
+        <>
+          {!PREVIEW_MODE && <TouchControls />}
 
-      <div className="hud-top-safe pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2">
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="btn-hud pointer-events-auto shrink-0 whitespace-nowrap"
-            aria-label="Back to main menu"
-            onClick={returnToMenu}
-          >
-            ☰ Menu
-          </button>
-          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <TimetableButton />}
-        </div>
-        <Diagnostics />
-      </div>
+          <div className="hud-top-safe pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn-hud pointer-events-auto shrink-0 whitespace-nowrap"
+                aria-label="Back to main menu"
+                onClick={returnToMenu}
+              >
+                ☰ Menu
+              </button>
+              {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <TimetableButton />}
+            </div>
+            <Diagnostics />
+          </div>
 
-      {!PREVIEW_MODE && !COURTYARD_MODE && <RoutineHud showPlace={!HOME_ONLY_MODE} />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && <RoutineHud showPlace={!HOME_ONLY_MODE} />}
 
-      {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <RouteHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <RouteHud />}
 
-      {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <ClassHud />}
+          {!PREVIEW_MODE && !COURTYARD_MODE && !HOME_ONLY_MODE && <ClassHud />}
 
-      {!PREVIEW_MODE && <DriveHud />}
+          {!PREVIEW_MODE && <DriveHud />}
+        </>
+      )}
+      {treating && <CasePanel />}
 
       {!PREVIEW_MODE && <RotatePrompt />}
 

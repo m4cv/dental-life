@@ -4,6 +4,7 @@ import { PLACE_NAMES, formatTime, sessionById, sessionTitle, type LectureRoom } 
 import { SPOTS, type HallSeatId, type SeatId, type Spot } from '@/home/homeLayout'
 import { actionFor, isClinicStepId, isSeatId, type Prompt } from '@/home/routine'
 import { useAcademicStore } from '@/state/useAcademicStore'
+import { caseProgress, useCaseStore } from '@/state/useCaseStore'
 import { useClinicStore } from '@/state/useClinicStore'
 import { useRoutineStore } from '@/state/useRoutineStore'
 import { CLINIC_PREP, CLINIC_SEAT, LECTURE_SEATS } from '@/university/uniLayout'
@@ -72,8 +73,10 @@ export const CAMPUS_INTERACTION: RigInteraction = {
   onStart: (spot) => {
     if (!isSeatId(spot.id)) return
     const s = offerAt(spot.id).session
-    if (s) useAcademicStore.getState().begin(s.id, useRoutineStore.getState().routine.minutes)
+    if (s && useAcademicStore.getState().begin(s.id, useRoutineStore.getState().routine.minutes) && spot.id === 'seat-clinic') useCaseStore.getState().open(s.id)
   },
+  // Stage 11: a patient sits in her chair, and the session goes on as the case does
+  progressOf: (spot) => (spot.id === 'seat-clinic' ? caseProgress() : null),
   onProgress: (spot, progress) => {
     if (!isSeatId(spot.id)) return
     const pending = useAcademicStore.getState().pending
