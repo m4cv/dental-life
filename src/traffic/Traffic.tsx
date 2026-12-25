@@ -14,6 +14,8 @@ import { useDriveStore } from '@/state/useDriveStore'
 import { usePerf } from '@/state/usePerf'
 import { usePlayerStore } from '@/state/usePlayerStore'
 import { CAR_PAINT, buildCar } from '@/vehicle/buildCar'
+import { insideHome } from '@/street/streetLayout'
+import { campusZoneAt, insideBuilding } from '@/university/uniLayout'
 import { rigOrder } from '@/world/rigOrder'
 import { driveCars, makeCars, makeWalkers, walk, type Mover, type Obstacle, type Walker } from './traffic'
 
@@ -122,13 +124,15 @@ function Cars({ night, near }: { night: () => number; near: { current: number } 
     if (!driving) things.push({ x: p.x, z: p.z, r: 0.4 })
     driveCars(cars, things, dt)
     let best = Infinity
+    // nothing of the street is seen from inside a building
+    const under = insideHome(p.x, p.z) || insideBuilding(p.x, p.z)
     s.horn = Math.max(0, s.horn - dt)
     const lamps = night()
     for (const a of all) {
       const { m } = a
       const d = Math.hypot(m.x - camera.position.x, m.z - camera.position.z)
       best = Math.min(best, d)
-      a.g.visible = d < SEE_CAR
+      a.g.visible = d < SEE_CAR && !under
       if (!a.g.visible) continue
       a.g.position.set(m.x, 0, m.z)
       a.g.rotation.y = m.heading
@@ -178,10 +182,15 @@ function Walkers() {
   useEffect(() => () => void (walkers = []), [])
   useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, 0.1)
-    walk(walkers, usePlayerStore.getState(), dt)
+    const p = usePlayerStore.getState()
+    walk(walkers, p, dt)
+    // the people of the campus are drawn on the campus (not from the clinic, behind its wall), those of the street outdoors
+    const zone = campusZoneAt(p.x, p.z)
+    const campus = zone !== null && zone !== 'clinic'
+    const street = zone === null && !insideHome(p.x, p.z)
     for (const a of all) {
       const d = Math.hypot(a.w.x - camera.position.x, a.w.z - camera.position.z)
-      a.root.visible = d < SEE_WALKER
+      a.root.visible = d < SEE_WALKER && (a.w.y > 0 ? campus : street)
       if (!a.root.visible) continue
       a.root.position.set(a.w.x, a.w.y, a.w.z)
       a.root.rotation.y = a.w.heading

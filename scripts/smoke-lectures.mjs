@@ -167,7 +167,7 @@ const waitToast = async (re, ms = 150000) => {
 
 // A quick look at the seat (set LEC_DIAG=1, or put [diag] in the commit message): starts beside the seat and reports what the screen offers.
 if (process.env.LEC_DIAG) {
-  const d = await open('quiz=off&routine=done&day=sat&at=-176.7,-484.95,0')
+  const d = await open('quiz=off&traffic=off&routine=done&day=sat&at=-176.7,-484.95,0')
   await p4.waitForTimeout(4000)
   console.log(`info  diag: at ${fmt4(d)} now ${fmt4(await read4())}, zone ${await zone()}`)
   console.log(`info  diag: interact buttons ${await p4.getByTestId('btn-interact').count()}, label ${await label()}`)
@@ -190,7 +190,7 @@ try {
   check('tapping Wednesday chooses it', (await p4.getByTestId('day-wed').getAttribute('data-active')) === 'true' && (await p4.getByTestId('day-sat').getAttribute('data-active')) === 'false')
   await p4.screenshot({ path: `${OUT}/l-0-menu.png` })
 
-  const d1 = await open('quiz=off&routine=done&at=-160,-466,180', 'mon')
+  const d1 = await open('quiz=off&traffic=off&routine=done&at=-160,-466,180', 'mon')
   check('a game started from the menu with Monday chosen shows Mon on the clock, at 07:00 (routine skipped)', !!d1 && (await weekday()) === 'Mon' && (await clockText()) === '07:00', `${await weekday()} ${await clockText()}`)
   await p4.getByTestId('btn-timetable').tap()
   await p4.getByTestId('timetable-panel').waitFor({ timeout: 8000 })
@@ -208,7 +208,7 @@ try {
 
   // ---- 2. Saturday: the guidance card, the seat in the Grand Hall, sitting through two lectures ----
   console.log('\n--- 2. Saturday in the Grand Hall ---')
-  const a = await open('quiz=off&routine=done&day=sat&at=-160,-466,180')
+  const a = await open('quiz=off&traffic=off&routine=done&day=sat&at=-160,-466,180')
   check('Saturday: the clock says Sat 07:00', !!a && (await weekday()) === 'Sat' && (await clockText()) === '07:00')
   check('outside the building there is no lecture card yet (the route card is the guide)', (await p4.getByTestId('class-hud').count()) === 0)
   const inDoor = await route([[-160, -474], [-160, -481], [-160, -488.1]])
@@ -275,7 +275,7 @@ try {
 
   // ---- 3. Wednesday: Hall 313 ----
   console.log('\n--- 3. Wednesday in Hall 313 ---')
-  const w = await open('quiz=off&routine=done&day=wed&at=-156,-488.1,90')
+  const w = await open('quiz=off&traffic=off&routine=done&day=wed&at=-156,-488.1,90')
   check('Wednesday: the clock says Wed', !!w && (await weekday()) === 'Wed')
   await p4.waitForTimeout(1500)
   await shoot('8-door-signs')
@@ -291,7 +291,7 @@ try {
 
   // ---- 4. Sunday: clinic only, nothing to attend ----
   console.log('\n--- 4. Sunday ---')
-  const s = await open('quiz=off&routine=done&day=sun&at=-176.7,-484.95,0')
+  const s = await open('quiz=off&traffic=off&routine=done&day=sun&at=-176.7,-484.95,0')
   check('Sunday: the clock says Sun', !!s && (await weekday()) === 'Sun')
   check('the Grand Hall seat is greyed out: no lectures in this hall today', (await label()) === 'Take a seat' && !(await btn().isEnabled()) && /No lectures in this hall today/.test((await p4.getByTestId('interact-note').innerText().catch(() => '')) || ''))
   await p4.getByTestId('class-hud').waitFor({ timeout: 8000 }).catch(() => {})
