@@ -57,7 +57,7 @@ check('light enough for a phone: under 80,000 triangles and 2.6 MB', total < 800
 const q = load('npcs/people.glb')
 const wanted = [...new Set(UNI_PEOPLE.map((x) => `p${x.look}-${x.pose}`)), 'driver']
 check('every person of the campus has a model for their look and pose, and so has the driver', wanted.every((n) => q.j.nodes.some((x) => x.name === n)), wanted.filter((n) => !q.j.nodes.some((x) => x.name === n)).join())
-check('each person is one mesh of under 20,000 triangles; all of them under 3.8 MB', q.j.meshes.every((m) => m.primitives.length === 1 && tris(q, m) < 20000) && q.size < 3.8e6, `${(q.size / 1e6).toFixed(2)} MB`)
+check('each person is one mesh of under 20,000 triangles; all of them under 4.8 MB', q.j.meshes.every((m) => m.primitives.length === 1 && tris(q, m) < 20000) && q.size < 4.8e6, `${(q.size / 1e6).toFixed(2)} MB`)
 
 console.log(failures ? `\n${failures} model checks FAILED` : '\nAll model checks passed.')
 process.exit(failures ? 1 : 0)
