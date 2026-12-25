@@ -39,6 +39,7 @@ const browser = await chromium.launch({
 })
 const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
 const p4 = await context.newPage()
+p4.setDefaultTimeout(120000)
 p4.setDefaultNavigationTimeout(180000)
 // a picture may take the slow test machine longer than usual
 {

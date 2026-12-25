@@ -37,7 +37,7 @@ import { insideHome } from '@/street/streetLayout'
 import { buildRoute } from '@/streets/buildRoute'
 import { ROUTE_BOUNDS, ROUTE_CAMERA_COLLIDERS, ROUTE_CAR_COLLIDERS, WORLD_COLLIDERS, atUniversity, minutesFor } from '@/streets/routeLayout'
 import { buildCampus } from '@/university/buildCampus'
-import { CEIL_Y, enteredBuilding, floorHeightAt, insideBuilding } from '@/university/uniLayout'
+import { CEIL_Y, campusZoneAt, enteredBuilding, floorHeightAt, insideBuilding } from '@/university/uniLayout'
 import { buildCar } from '@/vehicle/buildCar'
 import { carFromQuery, startsDriving } from '@/vehicle/carLayout'
 import { CarDriver } from './CarDriver'
@@ -187,7 +187,8 @@ export function NeighbourhoodScene() {
         const home_ = insideHome(x, z)
         roof.current = home_ || insideBuilding(x, z)
         // behind curtains and a shut door nothing of the town can be seen, and beyond the haze nothing of the neighbourhood: neither is drawn
-        const shut = home_ && !useRoutineStore.getState().routine.doorOpen
+        const room = campusZoneAt(x, z)
+        const shut = (home_ && !useRoutineStore.getState().routine.doorOpen) || room === 'hall1' || room === 'hall2' || room === 'office' || room === 'clinic'
         street.group.visible = !shut && z > -275
         route.group.visible = !shut
         const light = campusLight.current
